@@ -6,8 +6,7 @@ authentication, since which version, with sources.
 
 - Data: one YAML file per entry in [`data/entries/`](data/entries/), validated against
   [`schemas/`](schemas/). See [CONTRIBUTING.md](CONTRIBUTING.md).
-- Site: [Astro](https://astro.build/), static output, deployed to GitHub Pages on every
-  push to `main`.
+- Site: [Astro](https://astro.build/), static output, hosted on Cloudflare Pages.
 - API: `/api/index.json` lists all entries; `/api/<name>.json` has the full entry.
 
 ## Layout
@@ -34,6 +33,22 @@ npm test
 npm run build      # into dist/
 npm run format
 ```
+
+## Deployment
+
+Cloudflare Pages builds the site from this repository: production from `main`, and a
+preview URL for every other branch and pull request. GitHub Actions (`.github/workflows/ci.yml`)
+only validates. One-time setup in the Cloudflare dashboard:
+
+1. Workers & Pages → Create → Pages → Connect to Git, and pick this repository.
+2. Framework preset **Astro**: build command `npm run build`, output directory `dist`.
+   The build reads the Node.js version from `.node-version`.
+3. Add the environment variable `ASTRO_TELEMETRY_DISABLED=1`.
+4. Custom domains → add `isitpq.com`.
+
+The build writes `dist/_redirects` (301s for entry aliases such as `/chrome`).
+`public/_headers` sets CORS on `/api/*` and `/schemas/*`. Test locally with
+`npx wrangler pages dev dist`.
 
 `.mcp.json` configures the [Astro Docs MCP server](https://docs.astro.build/en/guides/build-with-ai/)
 for AI coding tools.

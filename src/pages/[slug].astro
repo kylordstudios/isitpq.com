@@ -9,7 +9,6 @@ import type { Entry } from "../lib/model.ts";
 import { ASPECT_LABELS, aspectSummary, headline, overall, summarySince } from "../lib/verdict.ts";
 import ContributeBox from "../components/ContributeBox.astro";
 import { daysSince, editUrl, issueUrl, STALE_AFTER_DAYS } from "../lib/contribute.ts";
-import { SITE_URL } from "../site.ts";
 
 export const getStaticPaths = (async () => {
   const entries = await getEntries();
@@ -20,25 +19,18 @@ export const getStaticPaths = (async () => {
       entry,
       dependsOn: (entry.data.depends_on ?? []).map((s) => bySlug.get(s)!),
       usedBy: entries.filter((o) => o.data.depends_on?.includes(entry.slug)),
-      redirect: undefined,
     },
   }));
-  const aliases = entries.flatMap((entry) =>
-    (entry.data.aliases ?? []).map((alias) => ({
-      params: { slug: alias },
-      props: { entry, dependsOn: [], usedBy: [], redirect: `/${entry.slug}/` },
-    })),
-  );
-  return [...pages, ...aliases];
+  // Aliases are 301 redirects in dist/_redirects, written by astro.config.mjs.
+  return pages;
 }) satisfies GetStaticPaths;
 
 interface Props {
   entry: Entry;
   dependsOn: Entry[];
   usedBy: Entry[];
-  redirect?: string;
 }
-const { entry, dependsOn, usedBy, redirect } = Astro.props;
+const { entry, dependsOn, usedBy } = Astro.props;
 const d = entry.data;
 const summary = aspectSummary(d);
 const verdict = overall(d);
@@ -48,102 +40,85 @@ const description = `Post-quantum status of ${d.name}: ${[...summary]
   .join("; ")}.`;
 ---
 
-{redirect ? (
-  <html lang="en">
-    <head>
-      <meta charset="utf-8" />
-      <title>Redirecting…</title>
-      <link rel="canonical" href={`${SITE_URL}${redirect}`} />
-      <meta http-equiv="refresh" content={`0; url=${redirect}`} />
-      <meta name="robots" content="noindex" />
-    </head>
-    <body>
-      <p>
-        Moved to <a href={redirect}>{redirect}</a>.
+<Base title={`Is ${d.name} post-quantum? – isitpq.com`} description={description}>
+  <link slot="head" rel="alternate" type="application/json" href={`/api/${entry.slug}.json`} />
+  <article class="entry">
+    <p class="kind">
+      {d.kind}
+      {d.vendor && ` · ${d.vendor}`} · <a href={d.homepage}>{d.homepage}</a>
+    </p>
+    <h1>Is {d.name} post-quantum?</h1>
+    <p class={`verdict verdict-${verdict.key}`}>
+      <span aria-hidden="true">{verdict.icon}</span> {headline(d)}
+    </p>
+    <div class={`edit-bar${stale ? " edit-bar-stale" : ""}`}>
+      <span>
+        {stale ? <strong>Possibly outdated:</strong> : "Community-maintained."} Last verified{" "}
+        {d.last_verified}.
+      </span>
+      <a class="button button-primary" href={editUrl(entry.file)}>
+        <span aria-hidden="true">✎</span> Edit this entry
+      </a>
+      <a class="button" href={issueUrl(entry.slug, d.name)}>
+        Report a problem
+      </a>
+    </div>
+    <ul class="aspect-summary">
+      {[...summary].map(([t, a]) => {
+        const since = summarySince(d, t);
+        return (
+          <li>
+            <span class="aspect-name">{ASPECT_LABELS[t]}</span> <Badge answer={a} />
+            {since && (a.key === "yes" || a.key === "opt-in") && (
+              <span class="muted"> since {since}</span>
+            )}
+          </li>
+        );
+      })}
+    </ul>
+    {d.summary && <div class="summary" set:html={markdown(d.summary)} />}
+    {dependsOn.length > 0 && (
+      <p class="depends">
+        PQ support also depends on:{" "}
+        {dependsOn.map((dep, i) => (
+          <>
+            {i > 0 && ", "}
+            <a href={`/${dep.slug}/`}>{dep.data.name}</a>
+          </>
+        ))}
+        .
       </p>
-    </body>
-  </html>
-) : (
-  <Base title={`Is ${d.name} post-quantum? – isitpq.com`} description={description}>
-    <link slot="head" rel="alternate" type="application/json" href={`/api/${entry.slug}.json`} />
-    <article class="entry">
-      <p class="kind">
-        {d.kind}
-        {d.vendor && ` · ${d.vendor}`} · <a href={d.homepage}>{d.homepage}</a>
-      </p>
-      <h1>Is {d.name} post-quantum?</h1>
-      <p class={`verdict verdict-${verdict.key}`}>
-        <span aria-hidden="true">{verdict.icon}</span> {headline(d)}
-      </p>
-      <div class={`edit-bar${stale ? " edit-bar-stale" : ""}`}>
-        <span>
-          {stale ? <strong>Possibly outdated:</strong> : "Community-maintained."} Last verified{" "}
-          {d.last_verified}.
-        </span>
-        <a class="button button-primary" href={editUrl(entry.file)}>
-          <span aria-hidden="true">✎</span> Edit this entry
-        </a>
-        <a class="button" href={issueUrl(entry.slug, d.name)}>
-          Report a problem
-        </a>
-      </div>
-      <ul class="aspect-summary">
-        {[...summary].map(([t, a]) => {
-          const since = summarySince(d, t);
-          return (
-            <li>
-              <span class="aspect-name">{ASPECT_LABELS[t]}</span> <Badge answer={a} />
-              {since && (a.key === "yes" || a.key === "opt-in") && (
-                <span class="muted"> since {since}</span>
-              )}
-            </li>
-          );
-        })}
-      </ul>
-      {d.summary && <div class="summary" set:html={markdown(d.summary)} />}
-      {dependsOn.length > 0 && (
-        <p class="depends">
-          PQ support also depends on:{" "}
-          {dependsOn.map((dep, i) => (
-            <>
-              {i > 0 && ", "}
-              <a href={`/${dep.slug}/`}>{dep.data.name}</a>
-            </>
-          ))}
-          .
-        </p>
-      )}
+    )}
 
-      {d.components.map((c) => (
-        <section class="component" id={c.id}>
-          <h2>
-            <a class="anchor" href={`#${c.id}`}>
-              {c.name}
-            </a>
-          </h2>
-          {c.description && <div class="component-desc" set:html={markdown(c.description)} />}
-          {c.aspects.map((a) => (
-            <AspectDetails aspect={a} componentId={c.id} editUrl={editUrl(entry.file)} />
-          ))}
-        </section>
-      ))}
+    {d.components.map((c) => (
+      <section class="component" id={c.id}>
+        <h2>
+          <a class="anchor" href={`#${c.id}`}>
+            {c.name}
+          </a>
+        </h2>
+        {c.description && <div class="component-desc" set:html={markdown(c.description)} />}
+        {c.aspects.map((a) => (
+          <AspectDetails aspect={a} componentId={c.id} editUrl={editUrl(entry.file)} />
+        ))}
+      </section>
+    ))}
 
-      {usedBy.length > 0 && (
-        <p class="depends">
-          Entries that build on {d.name}:{" "}
-          {usedBy.map((u, i) => (
-            <>
-              {i > 0 && ", "}
-              <a href={`/${u.slug}/`}>{u.data.name}</a>
-            </>
-          ))}
-          .
-        </p>
-      )}
-      <ContributeBox entry={entry} />
-      <p class="meta muted">
-        Machine-readable: <a href={`/api/${entry.slug}.json`}>/api/{entry.slug}.json</a>
+    {usedBy.length > 0 && (
+      <p class="depends">
+        Entries that build on {d.name}:{" "}
+        {usedBy.map((u, i) => (
+          <>
+            {i > 0 && ", "}
+            <a href={`/${u.slug}/`}>{u.data.name}</a>
+          </>
+        ))}
+        .
       </p>
-    </article>
-  </Base>
-)}
+    )}
+    <ContributeBox entry={entry} />
+    <p class="meta muted">
+      Machine-readable: <a href={`/api/${entry.slug}.json`}>/api/{entry.slug}.json</a>
+    </p>
+  </article>
+</Base>
