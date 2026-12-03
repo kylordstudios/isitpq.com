@@ -5,7 +5,7 @@
   "description": "One product, library, service or technology. The file name (without .yaml) is the URL slug.",
   "type": "object",
   "additionalProperties": false,
-  "required": ["schema_version", "name", "kind", "homepage", "last_verified", "components"],
+  "required": ["schema_version", "name", "kind"],
   "properties": {
     "schema_version": {
       "const": 1,
@@ -36,7 +36,8 @@
     "homepage": {
       "type": "string",
       "format": "uri",
-      "pattern": "^https?://"
+      "pattern": "^https?://",
+      "description": "The product's main page. Optional for stub entries."
     },
     "summary": {
       "type": "string",
@@ -64,11 +65,20 @@
     },
     "components": {
       "type": "array",
-      "minItems": 1,
-      "description": "Independently deployed parts. A library usually has one; a service such as github.com has several (website, API, git over SSH, ...).",
+      "minItems": 0,
+      "description": "Independently deployed parts. A library usually has one; a service such as github.com has several (website, API, git over SSH, ...). Leave out (or empty) for a stub entry: a placeholder page that asks visitors to contribute.",
       "items": {
         "$ref": "#/$defs/component"
       }
+    },
+    "warning": {
+      "type": "string",
+      "minLength": 1,
+      "description": "A prominent caveat in Markdown, shown under the headline, e.g. that a messenger is not end-to-end encrypted by default. Needs a source on the aspect it concerns."
+    },
+    "part_of": {
+      "$ref": "#/$defs/slug",
+      "description": "Slug of the parent entry, e.g. 'aws' for 'aws-kms'. The parent page lists its parts."
     }
   },
   "$defs": {
@@ -148,6 +158,15 @@
           "items": {
             "$ref": "#/$defs/aspect"
           }
+        },
+        "platforms": {
+          "type": "array",
+          "uniqueItems": true,
+          "minItems": 1,
+          "items": {
+            "enum": ["web", "windows", "macos", "linux", "ios", "android", "server", "cli"]
+          },
+          "description": "Platforms this component covers, when they differ (desktop, mobile and web apps)."
         }
       }
     },
@@ -205,6 +224,29 @@
             "$ref": "#/$defs/source"
           },
           "description": "Required for every status except unknown and not-applicable. Primary sources: release notes, changelogs, vendor documentation, specifications; or a measurement titled 'Measured YYYY-MM-DD' with the measured endpoint as url."
+        },
+        "via": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["entry"],
+          "properties": {
+            "entry": {
+              "$ref": "#/$defs/slug"
+            },
+            "version": {
+              "$ref": "#/$defs/version"
+            }
+          },
+          "description": "The registry entry this aspect's support comes from, e.g. {entry: openssh, version: \"10.0\"} for an OS that ships OpenSSH 10.0."
+        },
+        "standards": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "minLength": 1
+          },
+          "description": "Specifications that define the PQ mechanism, e.g. 'RFC 9370', 'draft-ietf-tls-ecdhe-mlkem'."
         }
       },
       "allOf": [
@@ -246,5 +288,21 @@
         }
       ]
     }
-  }
+  },
+  "allOf": [
+    {
+      "if": {
+        "required": ["components"],
+        "properties": {
+          "components": {
+            "type": "array",
+            "minItems": 1
+          }
+        }
+      },
+      "then": {
+        "required": ["homepage", "last_verified"]
+      }
+    }
+  ]
 }

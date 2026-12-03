@@ -59,16 +59,18 @@ function validatorFor(version: number, schemaDir: string): ValidateFunction {
 function semanticErrors(slug: string, doc: EntryData): string[] {
   const errors: string[] = [];
   const dups = (xs: string[]) => [...new Set(xs.filter((x, i) => xs.indexOf(x) !== i))];
-  for (const id of dups(doc.components.map((c) => c.id))) {
+  const components = doc.components ?? [];
+  for (const id of dups(components.map((c) => c.id))) {
     errors.push(`components: duplicate id '${id}'`);
   }
-  for (const c of doc.components) {
+  for (const c of components) {
     for (const t of dups(c.aspects.map((a) => a.type))) {
       errors.push(`components[${c.id}].aspects: duplicate type '${t}'`);
     }
   }
   if (doc.aliases?.includes(slug)) errors.push("aliases: an entry cannot alias its own slug");
   if (doc.depends_on?.includes(slug)) errors.push("depends_on: an entry cannot depend on itself");
+  if (doc.part_of === slug) errors.push("part_of: an entry cannot be part of itself");
   return errors;
 }
 
@@ -129,6 +131,7 @@ export function loadEntry(file: string, schemaDir = SCHEMA_DIR): Entry {
   if (errors.length) fail(errors);
 
   const data = migrate(doc) as unknown as EntryData;
+  data.components ??= [];
   return { slug, file: rel, sourceVersion: doc.schema_version, data };
 }
 
@@ -165,6 +168,33 @@ export function loadAll(dataDir = DATA_DIR, schemaDir = SCHEMA_DIR): Map<string,
     }
     for (const dep of entry.data.depends_on ?? []) {
       if (!entries.has(dep)) errors.push(`${entry.file}: depends_on '${dep}' is not an entry`);
+    }
+    const parent = entry.data.part_of;
+    if (parent && !entries.has(parent)) {
+      errors.push(`${entry.file}: part_of '${parent}' is not an entry`);
+    }
+    for (const c of entry.data.components) {
+      for (const a of c.aspects) {
+        if (a.via && !entries.has(a.via.entry)) {
+          errors.push(
+            `${entry.file}: components[${c.id}] ${a.type}: via '${a.via.entry}' is not an entry`,
+          );
+        }
+      }
+    }
+  }
+
+  // part_of must form a tree.
+  for (const entry of entries.values()) {
+    const seen = new Set([entry.slug]);
+    let parent = entry.data.part_of;
+    while (parent && entries.has(parent)) {
+      if (seen.has(parent)) {
+        errors.push(`${entry.file}: part_of forms a cycle through '${parent}'`);
+        break;
+      }
+      seen.add(parent);
+      parent = entries.get(parent)!.data.part_of;
     }
   }
 

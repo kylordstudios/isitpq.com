@@ -18,7 +18,8 @@ const emptyText: Record<string, string> = {
   "n-a": "Does not apply",
 };
 // Version checker input: only aspects with a product version can be checked.
-const checkable = steps.filter((s) => s.version);
+// Protocols are versioned by specification, not by release; no checker for them.
+const checkable = d.kind === "protocol" ? [] : steps.filter((s) => s.version);
 const examples = checkable.map((s) => s.version!);
 ---
 

@@ -161,6 +161,33 @@ caveats, limits, deprecations, and what they must change. Leave out test command
 you checked, and anything the status, `since` or `algorithms` already say. How you
 checked goes in the pull request.
 
+### Optional fields for harder cases
+
+| Field                   | Where     | Use it for                                                                                                                        |
+| ----------------------- | --------- | --------------------------------------------------------------------------------------------------------------------------------- |
+| `warning`               | entry     | A caveat readers must see first, e.g. that chats are not end-to-end encrypted by default. Back it with a source on an aspect.     |
+| `part_of: <slug>`       | entry     | Splitting a large product into entries: `aws-kms` with `part_of: aws`. The parent page lists its parts.                           |
+| `platforms`             | component | When desktop, mobile and web differ: `[web, windows, macos, linux, ios, android, server, cli]`.                                   |
+| `via: {entry, version}` | aspect    | Support that comes from another entry: an OS that ships OpenSSH 10.0, Kubernetes built with Go 1.24. `version` is optional.       |
+| `standards`             | aspect    | Specifications that define the mechanism: `[RFC 9370]`. Protocol entries (`kind: protocol`) use this instead of product versions. |
+
+`depends_on` links whole entries (curl → OpenSSL). `via` says which version of the other
+entry a specific answer rests on.
+
+### Stub entries
+
+To put a product on the site before anyone has researched it, add a stub: `name` and
+`kind` only (`homepage` optional, no `components`). The page says "Not researched yet"
+and asks visitors to add what they know. Once you add components, `homepage` and
+`last_verified` become required.
+
+```yaml
+# yaml-language-server: $schema=../../schemas/entry.v1.schema.json
+schema_version: 1
+name: Example Messenger
+kind: application
+```
+
 The page headline and the badges combine all components: an aspect is "Yes" only if
 every component says "Yes".
 

@@ -516,3 +516,50 @@ main {
     gap: 0;
   }
 }
+
+/* Warnings, parts, stubs, platforms */
+.breadcrumb {
+  margin: 0 0 0.25rem;
+  font-size: 0.9rem;
+}
+.warning {
+  margin: 0 0 1rem;
+  padding: 0.75rem 1rem;
+  border-radius: 0.6rem;
+  border: 2px solid var(--no-fg);
+  background: var(--no-bg);
+  color: var(--no-fg);
+}
+.warning p {
+  margin: 0.25rem 0 0;
+}
+.warning a {
+  color: inherit;
+}
+.parts {
+  margin-top: 2rem;
+}
+.parts h2 {
+  font-size: 1.35rem;
+  margin: 0;
+}
+.stub {
+  margin-top: 0.5rem;
+}
+.platforms {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+  margin: 0.2rem 0 0.4rem;
+}
+.platform {
+  font-size: 0.8rem;
+  padding: 0.05rem 0.5rem;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  color: var(--muted);
+}
+.wanted {
+  font-size: 0.9rem;
+  font-weight: 600;
+}

@@ -8,8 +8,10 @@ interface Props {
   aspect: Aspect;
   componentId: string;
   editUrl: string;
+  /** Display name of the entry named in `via`. */
+  viaName?: string;
 }
-const { aspect: a, componentId, editUrl } = Astro.props;
+const { aspect: a, componentId, editUrl, viaName } = Astro.props;
 const since = a.since ? (a.since_date ? `${a.since} (${a.since_date})` : a.since) : a.since_date;
 const showDefault = a.default !== undefined && (a.status === "supported" || a.status === "partial");
 ---
@@ -25,6 +27,15 @@ const showDefault = a.default !== undefined && (a.status === "supported" || a.st
         <dd>{since}</dd>
       </>
     )}
+    {a.via && (
+      <>
+        <dt>Via</dt>
+        <dd>
+          <a href={`/${a.via.entry}/`}>{viaName ?? a.via.entry}</a>
+          {a.via.version && ` ${a.via.version}`}
+        </dd>
+      </>
+    )}
     {a.algorithms && (
       <>
         <dt>Algorithms</dt>
@@ -36,6 +47,12 @@ const showDefault = a.default !== undefined && (a.status === "supported" || a.st
             </>
           ))}
         </dd>
+      </>
+    )}
+    {a.standards && (
+      <>
+        <dt>Standards</dt>
+        <dd>{a.standards.join(", ")}</dd>
       </>
     )}
     {showDefault && (

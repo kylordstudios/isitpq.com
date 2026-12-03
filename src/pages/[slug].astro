@@ -2,68 +2,117 @@
 import type { GetStaticPaths } from "astro";
 import Base from "../layouts/Base.astro";
 import AspectDetails from "../components/AspectDetails.astro";
+import Badge from "../components/Badge.astro";
 import VersionPanel from "../components/VersionPanel.astro";
 import { getEntries } from "../lib/entries.ts";
 import { markdown } from "../lib/markdown.ts";
 import type { Entry } from "../lib/model.ts";
-import { ASPECT_LABELS, aspectSummary, headline, overall } from "../lib/verdict.ts";
+import { ASPECT_LABELS, aspectSummary, headline, isStub, overall } from "../lib/verdict.ts";
 import ContributeBox from "../components/ContributeBox.astro";
 import { daysSince, editUrl, issueUrl, STALE_AFTER_DAYS } from "../lib/contribute.ts";
 
 export const getStaticPaths = (async () => {
   const entries = await getEntries();
   const bySlug = new Map(entries.map((e) => [e.slug, e]));
-  const pages = entries.map((entry) => ({
+  // Aliases are 301 redirects in dist/_redirects, written by astro.config.mjs.
+  return entries.map((entry) => ({
     params: { slug: entry.slug },
     props: {
       entry,
+      parent: entry.data.part_of ? bySlug.get(entry.data.part_of) : undefined,
+      parts: entries.filter((o) => o.data.part_of === entry.slug),
       dependsOn: (entry.data.depends_on ?? []).map((s) => bySlug.get(s)!),
       usedBy: entries.filter((o) => o.data.depends_on?.includes(entry.slug)),
+      names: Object.fromEntries(entries.map((e) => [e.slug, e.data.name])),
     },
   }));
-  // Aliases are 301 redirects in dist/_redirects, written by astro.config.mjs.
-  return pages;
 }) satisfies GetStaticPaths;
 
 interface Props {
   entry: Entry;
+  parent?: Entry;
+  parts: Entry[];
   dependsOn: Entry[];
   usedBy: Entry[];
+  names: Record<string, string>;
 }
-const { entry, dependsOn, usedBy } = Astro.props;
+const { entry, parent, parts, dependsOn, usedBy, names } = Astro.props;
 const d = entry.data;
+const stub = isStub(d);
 const summary = aspectSummary(d);
 const verdict = overall(d);
-const stale = daysSince(d.last_verified) > STALE_AFTER_DAYS;
-const description = `Post-quantum status of ${d.name}: ${[...summary]
-  .map(([t, a]) => `${ASPECT_LABELS[t]}: ${a.label}`)
-  .join("; ")}.`;
+const stale = d.last_verified ? daysSince(d.last_verified) > STALE_AFTER_DAYS : false;
+const description = stub
+  ? `We have not researched whether ${d.name} is post-quantum yet. Help by adding what you know.`
+  : `Post-quantum status of ${d.name}: ${[...summary]
+      .map(([t, a]) => `${ASPECT_LABELS[t]}: ${a.label}`)
+      .join("; ")}.`;
 ---
 
 <Base title={`Is ${d.name} post-quantum? – isitpq.com`} description={description}>
   <link slot="head" rel="alternate" type="application/json" href={`/api/${entry.slug}.json`} />
   <article class="entry">
+    {parent && (
+      <p class="breadcrumb">
+        Part of <a href={`/${parent.slug}/`}>{parent.data.name}</a>
+      </p>
+    )}
     <p class="kind">
       {d.kind}
-      {d.vendor && ` · ${d.vendor}`} · <a href={d.homepage}>{d.homepage}</a>
+      {d.vendor && ` · ${d.vendor}`}
+      {d.homepage && (
+        <>
+          {" · "}
+          <a href={d.homepage}>{d.homepage}</a>
+        </>
+      )}
     </p>
     <h1>Is {d.name} post-quantum?</h1>
     <p class={`verdict verdict-${verdict.key}`}>
       <span aria-hidden="true">{verdict.icon}</span> {headline(d)}
     </p>
-    <VersionPanel data={d} />
-    <div class={`edit-bar${stale ? " edit-bar-stale" : ""}`}>
-      <span>
-        {stale ? <strong>Possibly outdated:</strong> : "Community-maintained."} Last verified{" "}
-        {d.last_verified}.
-      </span>
-      <a class="button button-primary" href={editUrl(entry.file)}>
-        <span aria-hidden="true">✎</span> Edit this entry
-      </a>
-      <a class="button" href={issueUrl(entry.slug, d.name)}>
-        Report a problem
-      </a>
-    </div>
+    {d.warning && (
+      <div class="warning" role="note">
+        <strong>
+          <span aria-hidden="true">⚠</span> Warning
+        </strong>
+        <Fragment set:html={markdown(d.warning)} />
+      </div>
+    )}
+
+    {stub ? (
+      <aside class="contribute stub">
+        <h2>We haven't researched {d.name} yet</h2>
+        <p>
+          Do you know whether {d.name} uses post-quantum key exchange or signatures, and since which
+          version? Add it with a source: release notes, documentation or a security white paper.
+        </p>
+        <p class="contribute-actions">
+          <a class="button button-primary" href={editUrl(entry.file)}>
+            <span aria-hidden="true">✎</span> Add what you know
+          </a>
+          <a class="button" href={issueUrl(entry.slug, d.name)}>
+            Send a source without editing
+          </a>
+        </p>
+      </aside>
+    ) : (
+      <>
+        <VersionPanel data={d} />
+        <div class={`edit-bar${stale ? " edit-bar-stale" : ""}`}>
+          <span>
+            {stale ? <strong>Possibly outdated:</strong> : "Community-maintained."}{" "}
+            {d.last_verified ? `Last verified ${d.last_verified}.` : "Not verified yet."}
+          </span>
+          <a class="button button-primary" href={editUrl(entry.file)}>
+            <span aria-hidden="true">✎</span> Edit this entry
+          </a>
+          <a class="button" href={issueUrl(entry.slug, d.name)}>
+            Report a problem
+          </a>
+        </div>
+      </>
+    )}
     {d.summary && <div class="summary" set:html={markdown(d.summary)} />}
     {dependsOn.length > 0 && (
       <p class="depends">
@@ -78,6 +127,37 @@ const description = `Post-quantum status of ${d.name}: ${[...summary]
       </p>
     )}
 
+    {parts.length > 0 && (
+      <section class="parts">
+        <h2>Parts of {d.name}</h2>
+        <table class="registry">
+          <thead>
+            <tr>
+              <th scope="col">Name</th>
+              <th scope="col">Confidentiality</th>
+              <th scope="col">Authentication</th>
+            </tr>
+          </thead>
+          <tbody>
+            {parts.map((p) => {
+              const s = aspectSummary(p.data);
+              const kx = s.get("confidentiality");
+              const auth = s.get("authentication");
+              return (
+                <tr>
+                  <th scope="row">
+                    <a href={`/${p.slug}/`}>{p.data.name}</a>
+                  </th>
+                  <td>{kx ? <Badge answer={kx} /> : <span class="muted">–</span>}</td>
+                  <td>{auth ? <Badge answer={auth} /> : <span class="muted">–</span>}</td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+      </section>
+    )}
+
     {d.components.map((c) => (
       <section class="component" id={c.id}>
         <h2>
@@ -85,9 +165,21 @@ const description = `Post-quantum status of ${d.name}: ${[...summary]
             {c.name}
           </a>
         </h2>
+        {c.platforms && (
+          <p class="platforms" aria-label="Platforms">
+            {c.platforms.map((p) => (
+              <span class="platform">{p}</span>
+            ))}
+          </p>
+        )}
         {c.description && <div class="component-desc" set:html={markdown(c.description)} />}
         {c.aspects.map((a) => (
-          <AspectDetails aspect={a} componentId={c.id} editUrl={editUrl(entry.file)} />
+          <AspectDetails
+            aspect={a}
+            componentId={c.id}
+            editUrl={editUrl(entry.file)}
+            viaName={a.via ? names[a.via.entry] : undefined}
+          />
         ))}
       </section>
     ))}
@@ -104,7 +196,7 @@ const description = `Post-quantum status of ${d.name}: ${[...summary]
         .
       </p>
     )}
-    <ContributeBox entry={entry} />
+    {!stub && <ContributeBox entry={entry} />}
     <p class="meta muted">
       Machine-readable: <a href={`/api/${entry.slug}.json`}>/api/{entry.slug}.json</a>
     </p>

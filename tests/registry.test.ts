@@ -197,3 +197,79 @@ describe("versions", () => {
     ]);
   });
 });
+
+describe("format extensions", () => {
+  const stub = (name: string, extra = "") =>
+    `schema_version: 1\nname: ${name}\nkind: service\n${extra}`;
+
+  it("accepts stub entries without components, homepage or last_verified", () => {
+    const dir = tmp();
+    writeFileSync(path.join(dir, "telegram.yaml"), stub("Telegram"));
+    const e = loadAll(dir).get("telegram")!;
+    expect(e.data.components).toEqual([]);
+    expect(v.isStub(e.data)).toBe(true);
+    expect(v.headline(e.data)).toBe("Not researched yet");
+    expect(v.overall(e.data)).toBe(v.UNKNOWN);
+  });
+
+  it("requires homepage and last_verified once components exist", () => {
+    const dir = tmp();
+    writeFileSync(
+      path.join(dir, "x.yaml"),
+      stub(
+        "X",
+        "components:\n  - id: a\n    name: A\n    aspects:\n      - type: confidentiality\n        status: unknown\n",
+      ),
+    );
+    const msg = errorsOf(() => loadAll(dir));
+    expect(msg).toContain("required property 'homepage'");
+    expect(msg).toContain("required property 'last_verified'");
+  });
+
+  it("checks part_of and via references", () => {
+    const dir = tmp();
+    writeFileSync(path.join(dir, "aws.yaml"), stub("AWS", "part_of: aws-kms\n"));
+    writeFileSync(path.join(dir, "aws-kms.yaml"), stub("KMS", "part_of: aws\n"));
+    writeFileSync(path.join(dir, "orphan.yaml"), stub("Orphan", "part_of: nowhere\n"));
+    writeEntry(
+      dir,
+      '- type: confidentiality\n  status: supported\n  default: true\n  via: {entry: missing, version: "1.0"}\n  sources: [{url: "https://example.org"}]',
+      "os.yaml",
+    );
+    const msg = errorsOf(() => loadAll(dir));
+    expect(msg).toContain("part_of forms a cycle");
+    expect(msg).toContain("part_of 'nowhere' is not an entry");
+    expect(msg).toContain("via 'missing' is not an entry");
+  });
+
+  it("accepts warning, platforms, via and standards", () => {
+    const dir = tmp();
+    writeFileSync(path.join(dir, "openssh.yaml"), stub("OpenSSH"));
+    writeFileSync(
+      path.join(dir, "distro.yaml"),
+      `schema_version: 1
+name: Distro
+kind: operating-system
+homepage: https://example.org/
+last_verified: "2026-01-01"
+warning: Read this first.
+components:
+  - id: ssh
+    name: SSH
+    platforms: [linux, server]
+    aspects:
+      - type: confidentiality
+        status: supported
+        default: true
+        since: "26.04"
+        via: { entry: openssh, version: "10.0" }
+        standards: [RFC 10042]
+        sources: [{ url: "https://example.org/notes" }]
+`,
+    );
+    const e = loadAll(dir).get("distro")!;
+    expect(e.data.warning).toBe("Read this first.");
+    expect(e.data.components[0].platforms).toEqual(["linux", "server"]);
+    expect(e.data.components[0].aspects[0].via).toEqual({ entry: "openssh", version: "10.0" });
+  });
+});

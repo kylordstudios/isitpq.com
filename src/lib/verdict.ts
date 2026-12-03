@@ -74,12 +74,17 @@ export function aspectSummary(entry: EntryData): Map<AspectType, Answer> {
   );
 }
 
+/** A stub entry has no components yet: a placeholder that asks for contributions. */
+export const isStub = (entry: EntryData) => entry.components.length === 0;
+
 export function overall(entry: EntryData): Answer {
+  if (isStub(entry)) return UNKNOWN;
   return combine([...aspectSummary(entry).values()]);
 }
 
 /** The sentence answering "is it post-quantum?". */
 export function headline(entry: EntryData): string {
+  if (isStub(entry)) return "Not researched yet";
   const summary = aspectSummary(entry);
   const answer = combine([...summary.values()]);
   if (answer === YES) return "Yes";

@@ -7,6 +7,7 @@ export function apiSummary(e: Entry) {
     slug: e.slug,
     name: e.data.name,
     kind: e.data.kind,
+    part_of: e.data.part_of,
     url: `${SITE_URL}/${e.slug}/`,
     verdict: overall(e.data).key,
     headline: headline(e.data),

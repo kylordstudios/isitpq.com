@@ -24,6 +24,18 @@ No source means `unknown`.
    claims-and-evidence table with the supporting sentence for each claim, measurements
    with command and output, and what is not confirmed. Show it to the user.
 
+## Choosing the structure
+
+| Product | Structure |
+| --- | --- |
+| Large platform with many services (AWS, Google Cloud, Azure) | One entry per service with `part_of: aws`; the parent entry can stay a stub |
+| Product inside another entry's platform (GitHub Container Registry) | A component of the parent, or its own entry with `part_of` if it has many components |
+| Operating system or distribution | Components per subsystem (TLS library, SSH, VPN, update signing); `via: {entry: openssh, version: "10.0"}` where support comes from a shipped package; `since` is the OS release |
+| Protocol (WireGuard, IKEv2, Noise) | `kind: protocol`; `standards: [RFC …]` instead of versions; PQ extensions are `supported` with `default: false` |
+| App that differs per platform | Components with `platforms: [...]` |
+| Product with a caveat readers must see first (not end-to-end encrypted by default) | `warning` on the entry, backed by a source on the relevant aspect |
+| Wanted but not researched | Stub: `name` and `kind` only |
+
 ## Services: what to check
 
 | Component | Check | How |

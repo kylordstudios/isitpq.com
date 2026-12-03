@@ -3,6 +3,8 @@
 export type AspectType = "confidentiality" | "authentication";
 export type Status = "supported" | "partial" | "planned" | "none" | "unknown" | "not-applicable";
 
+export type Platform = "web" | "windows" | "macos" | "linux" | "ios" | "android" | "server" | "cli";
+
 export interface Source {
   title?: string;
   url: string;
@@ -12,6 +14,11 @@ export interface HistoryEvent {
   version?: string;
   date?: string;
   note: string;
+}
+
+export interface Via {
+  entry: string;
+  version?: string;
 }
 
 export interface Aspect {
@@ -25,12 +32,15 @@ export interface Aspect {
   notes?: string;
   history?: HistoryEvent[];
   sources?: Source[];
+  via?: Via;
+  standards?: string[];
 }
 
 export interface Component {
   id: string;
   name: string;
   description?: string;
+  platforms?: Platform[];
   aspects: Aspect[];
 }
 
@@ -39,11 +49,14 @@ export interface EntryData {
   name: string;
   kind: string;
   vendor?: string;
-  homepage: string;
+  homepage?: string;
   summary?: string;
+  warning?: string;
+  part_of?: string;
   aliases?: string[];
   depends_on?: string[];
-  last_verified: string;
+  last_verified?: string;
+  /** Empty for a stub entry (the loader fills in [] when the file leaves it out). */
   components: Component[];
 }
 

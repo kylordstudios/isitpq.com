@@ -1,9 +1,9 @@
 ---
 import Base from "../layouts/Base.astro";
 import Badge from "../components/Badge.astro";
-import { getEntries } from "../lib/entries.ts";
+import { displayName, getEntries } from "../lib/entries.ts";
 import type { AspectType, EntryData } from "../lib/model.ts";
-import { aspectSummary, summarySince } from "../lib/verdict.ts";
+import { aspectSummary, isStub, summarySince } from "../lib/verdict.ts";
 import ContributeBox from "../components/ContributeBox.astro";
 import { newEntryUrl } from "../lib/contribute.ts";
 
@@ -12,14 +12,24 @@ const versionSince = (d: EntryData, t: AspectType) => {
   const s = summarySince(d, t);
   return s && !/^\d{4}-\d{2}/.test(s) ? s : undefined;
 };
-const entries = (await getEntries()).map((e) => ({
+const all = await getEntries();
+const bySlug = new Map(all.map((e) => [e.slug, e]));
+const entries = all.map((e) => ({
   ...e,
+  display: displayName(e, bySlug),
+  stub: isStub(e.data),
   summary: aspectSummary(e.data),
   since: {
     confidentiality: versionSince(e.data, "confidentiality"),
     authentication: versionSince(e.data, "authentication"),
   },
-  search: [e.slug, e.data.name, e.data.kind, e.data.vendor ?? "", ...(e.data.aliases ?? [])]
+  search: [
+    e.slug,
+    displayName(e, bySlug),
+    e.data.kind,
+    e.data.vendor ?? "",
+    ...(e.data.aliases ?? []),
+  ]
     .join(" ")
     .toLowerCase(),
 }));
@@ -69,22 +79,32 @@ const entries = (await getEntries()).map((e) => ({
         return (
           <tr data-search={e.search}>
             <th scope="row">
-              <a href={`/${e.slug}/`}>{e.data.name}</a>
+              <a href={`/${e.slug}/`}>{e.display}</a>
             </th>
             <td>{e.data.kind}</td>
-            <td>
-              {kx ? <Badge answer={kx} /> : <span class="muted">–</span>}
-              {kx && e.since.confidentiality && (
-                <span class="since"> {e.since.confidentiality}+</span>
-              )}
-            </td>
-            <td>
-              {auth ? <Badge answer={auth} /> : <span class="muted">–</span>}
-              {auth && e.since.authentication && (
-                <span class="since"> {e.since.authentication}+</span>
-              )}
-            </td>
-            <td class="muted">{e.data.last_verified}</td>
+            {e.stub ? (
+              <td colspan="2">
+                <a class="wanted" href={`/${e.slug}/`}>
+                  Not researched yet: add what you know
+                </a>
+              </td>
+            ) : (
+              <>
+                <td>
+                  {kx ? <Badge answer={kx} /> : <span class="muted">–</span>}
+                  {kx && e.since.confidentiality && (
+                    <span class="since"> {e.since.confidentiality}+</span>
+                  )}
+                </td>
+                <td>
+                  {auth ? <Badge answer={auth} /> : <span class="muted">–</span>}
+                  {auth && e.since.authentication && (
+                    <span class="since"> {e.since.authentication}+</span>
+                  )}
+                </td>
+              </>
+            )}
+            <td class="muted">{e.data.last_verified ?? "–"}</td>
           </tr>
         );
       })}

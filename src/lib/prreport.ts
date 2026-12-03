@@ -67,6 +67,12 @@ function aspectDiff(b: Aspect, a: Aspect): string[] {
   }
   if (!same(b.algorithms, a.algorithms))
     out.push(`algorithms: ${code(b.algorithms)} → ${code(a.algorithms)}`);
+  if (!same(b.via, a.via)) {
+    out.push(`via: ${JSON.stringify(b.via ?? null)} → ${JSON.stringify(a.via ?? null)}`);
+  }
+  if (!same(b.standards, a.standards)) {
+    out.push(`standards: ${code(b.standards)} → ${code(a.standards)}`);
+  }
   if (!same(b.notes, a.notes)) out.push("notes changed");
   if (!same(b.history, a.history)) out.push("history changed");
   const bs = sourceUrls(b);
@@ -162,14 +168,16 @@ function topLevelDiff(b: EntryData, a: EntryData): string[] {
     "homepage",
     "aliases",
     "depends_on",
+    "part_of",
     "summary",
+    "warning",
     "last_verified",
   ];
   return fields
     .filter((f) => !same(b[f], a[f]))
     .map((f) =>
-      f === "summary"
-        ? "summary changed"
+      f === "summary" || f === "warning"
+        ? `${f} changed`
         : `${f}: ${JSON.stringify(b[f] ?? null)} → ${JSON.stringify(a[f] ?? null)}`,
     );
 }
