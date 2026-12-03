@@ -203,7 +203,8 @@
           "type": "array",
           "items": {
             "$ref": "#/$defs/source"
-          }
+          },
+          "description": "Required for every status except unknown and not-applicable. Primary sources: release notes, changelogs, vendor documentation, specifications; or a measurement titled 'Measured YYYY-MM-DD' with the measured endpoint as url."
         }
       },
       "allOf": [
@@ -229,7 +230,7 @@
           "if": {
             "properties": {
               "status": {
-                "const": "planned"
+                "enum": ["planned", "none"]
               }
             }
           },

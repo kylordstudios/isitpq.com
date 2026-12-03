@@ -5,7 +5,12 @@ description: Use when adding or updating an isitpq.com entry in data/entries/, o
 
 # Adding registry entries
 
-Field reference: `CONTRIBUTING.md`. Enter the dev shell first (`nix-shell`).
+Field reference and source rules: `CONTRIBUTING.md`. Enter the dev shell first (`nix-shell`).
+
+Every claim needs a source you opened yourself: each status except `unknown` and
+`not-applicable`, each `since`, `default`, algorithm and history event. Keep a list of
+claim → URL → supporting sentence while you research; it becomes the PR description.
+No source means `unknown`.
 
 ## Steps
 
@@ -15,7 +20,9 @@ Field reference: `CONTRIBUTING.md`. Enter the dev shell first (`nix-shell`).
    `openssh.yaml` (versioned tool), `github.com.yaml` (service), `curl.yaml` (inherits
    from a TLS library).
 4. `npm run validate && npm test && npm run build`, then read the built page in `dist/<slug>/`.
-5. Tell the user what you could not confirm and which components are `unknown`.
+5. Write the PR description as in `CONTRIBUTING.md`, "Pull request description": a
+   claims-and-evidence table with the supporting sentence for each claim, measurements
+   with command and output, and what is not confirmed. Show it to the user.
 
 ## Services: what to check
 
@@ -110,7 +117,8 @@ cd tools/pqprobe && go run . https://example.com https://api.example.com ssh://g
 - `history`: earlier steps, oldest first. "Will ship on" is a scheduled date, not a release.
 - `algorithms`: as the product spells them (`X25519MLKEM768`, `mlkem768x25519-sha256`).
 - `notes`: caveats, limits, deprecations, what users must change. Nothing else.
-- `sources`: required for `supported`, `partial`, `planned`.
+- `sources`: required for every status except `unknown` and `not-applicable`. Link the
+  most specific page (one version's release notes, not the index).
 - `last_verified`: today.
 
 ## Mistakes to avoid

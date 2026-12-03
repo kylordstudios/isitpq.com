@@ -61,9 +61,9 @@ describe("repository data", () => {
 
 describe("validation", () => {
   it("accepts a minimal entry", () => {
-    const e = loadEntry(writeEntry(tmp(), "- type: confidentiality\n  status: none"));
+    const e = loadEntry(writeEntry(tmp(), "- type: confidentiality\n  status: unknown"));
     expect(e.slug).toBe("example");
-    expect(v.overall(e.data)).toBe(v.NO);
+    expect(v.overall(e.data)).toBe(v.UNKNOWN);
   });
 
   it.each([
@@ -74,23 +74,28 @@ describe("validation", () => {
     ],
     [
       "unquoted version",
-      "- type: confidentiality\n  status: none\n  since: 3.5",
+      "- type: confidentiality\n  status: unknown\n  since: 3.5",
       "/since: must be string",
     ],
     [
       "unknown aspect type",
-      "- type: quantum-vibes\n  status: none",
+      "- type: quantum-vibes\n  status: unknown",
       "must be equal to one of the allowed values",
+    ],
+    [
+      "none without sources",
+      "- type: confidentiality\n  status: none",
+      "must have required property 'sources'",
     ],
     ["status: yes", "- type: confidentiality\n  status: yes", "/status: must be equal to one of"],
     [
       "duplicate aspect type",
-      "- type: confidentiality\n  status: none\n- type: confidentiality\n  status: none",
+      "- type: confidentiality\n  status: unknown\n- type: confidentiality\n  status: unknown",
       "duplicate type 'confidentiality'",
     ],
     [
       "duplicate YAML key",
-      "- type: confidentiality\n  status: none\n  status: unknown",
+      "- type: confidentiality\n  status: unknown\n  status: unknown",
       "Map keys must be unique",
     ],
   ])("rejects %s", (_name, aspects, message) => {
@@ -108,7 +113,7 @@ describe("validation", () => {
     const dir = tmp();
     expect(
       errorsOf(() =>
-        loadEntry(writeEntry(dir, "- type: confidentiality\n  status: none", "Bad_Name.yaml")),
+        loadEntry(writeEntry(dir, "- type: confidentiality\n  status: unknown", "Bad_Name.yaml")),
       ),
     ).toContain("not a valid slug");
     const future = path.join(dir, "future.yaml");
@@ -118,10 +123,10 @@ describe("validation", () => {
 
   it("checks aliases and depends_on across entries", () => {
     const dir = tmp();
-    writeEntry(dir, "- type: confidentiality\n  status: none", "a.yaml");
+    writeEntry(dir, "- type: confidentiality\n  status: unknown", "a.yaml");
     writeEntry(
       dir,
-      "- type: confidentiality\n  status: none",
+      "- type: confidentiality\n  status: unknown",
       "bb.yaml",
       "aliases: [a]\ndepends_on: [missing]\n",
     );

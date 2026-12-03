@@ -45,7 +45,7 @@ components:
         # default: true # required for supported/partial: is PQ on without configuration?
         # since: "1.2.3"
         # algorithms: [X25519MLKEM768]
-        # sources:
+        # sources: # required unless status is unknown or not-applicable
         #   - title: Release notes
         #     url: https://example.org/releases
       - type: authentication

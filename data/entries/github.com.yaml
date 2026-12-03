@@ -17,13 +17,22 @@ components:
     aspects:
       - type: confidentiality
         status: none
+        sources:
+          - title: Measured 2026-12-03
+            url: https://github.com
       - type: authentication
         status: none
+        sources:
+          - title: Measured 2026-12-03
+            url: https://github.com
   - id: api
     name: REST and GraphQL API (api.github.com)
     aspects:
       - type: confidentiality
         status: none
+        sources:
+          - title: Measured 2026-12-03
+            url: https://api.github.com
       - type: authentication
         status: none
         notes: |
@@ -32,15 +41,24 @@ components:
           symmetric secrets: they do not depend on public-key cryptography, but an attacker who
           breaks the TLS key exchange of a recorded session learns them.
         sources:
+          - title: Measured 2026-12-03
+            url: https://api.github.com
           - title: "GitHub Docs: Authenticating to the REST API"
             url: https://docs.github.com/en/rest/authentication/authenticating-to-the-rest-api
   - id: git-https
     name: Git over HTTPS
+    description: Served by github.com.
     aspects:
       - type: confidentiality
         status: none
+        sources:
+          - title: Measured 2026-12-03
+            url: https://github.com
       - type: authentication
         status: none
+        sources:
+          - title: Measured 2026-12-03
+            url: https://github.com
   - id: git-ssh
     name: Git over SSH
     description: Includes SSH host keys and the SSH keys users upload to authenticate.
