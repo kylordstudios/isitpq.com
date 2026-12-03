@@ -52,6 +52,15 @@ components:
         status: none
 ```
 
+## What counts as post-quantum
+
+- Post-quantum and hybrid (post-quantum plus classical) algorithms count as post-quantum:
+  ML-KEM, ML-DSA, SLH-DSA, `X25519MLKEM768`, `sntrup761x25519-sha512` and so on.
+- Symmetric cryptography counts as quantum-safe, including AES-128: AES, ChaCha20, SHA-2,
+  SHA-3 and HMAC. A webhook signed with HMAC-SHA256 is post-quantum authentication.
+- Classical public-key cryptography does not: RSA, finite-field Diffie-Hellman, ECDH,
+  ECDSA, EdDSA.
+
 ## The model
 
 An entry has one or more **components**: parts of a product that are deployed or
