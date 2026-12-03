@@ -45,7 +45,7 @@ repository, because it uses SHA-256 object IDs.
 - Pushes to `main` deploy to production. A daily run redeploys `main`, so end-of-life
   warnings and "possibly outdated" notices stay current without a new commit.
 - Pull requests from branches in this repository get a preview deployment, with its URL
-  in a PR comment. Pull requests from forks get no preview; `ci.yml` still checks them.
+  in a PR comment. The most recent preview is also at <https://preview.isitpq.com>. Pull requests from forks get no preview; `ci.yml` still checks them.
 
 One-time setup:
 
@@ -54,7 +54,10 @@ One-time setup:
 2. Add the custom domain `isitpq.com` under Custom domains. You can remove the
    `ASTRO_TELEMETRY_DISABLED` variable from the project: the workflow sets it.
 3. Create a Cloudflare API token with the permission Account → Cloudflare Pages → Edit.
-4. In GitHub: add the secrets `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID`, and the
+4. For `preview.isitpq.com`: after the first pull request preview, add it under the
+   project's Custom domains, then in DNS change its CNAME target to
+   `preview.<project>.pages.dev`. Keep the record proxied.
+5. In GitHub: add the secrets `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID`, and the
    repository variable `CLOUDFLARE_PAGES_PROJECT` with the Pages project's name.
 
 The build writes `dist/_redirects` (301s for entry aliases such as `/chrome`).

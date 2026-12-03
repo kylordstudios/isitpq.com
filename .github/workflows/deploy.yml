@@ -4,7 +4,8 @@
 # so automatic deployments are off in the Pages project and this workflow deploys instead:
 #   - pushes to main and a daily run deploy to production; the daily run keeps
 #     date-based text (end-of-life warnings, "possibly outdated") current;
-#   - pull requests from branches in this repository get a preview deployment.
+#   - pull requests from branches in this repository get a preview deployment, at their
+#     own branch alias and at the shared `preview` alias behind preview.isitpq.com.
 #     Pull requests from forks get no secrets and no preview; ci.yml still checks them.
 #
 # Needs repository secrets CLOUDFLARE_API_TOKEN (Account > Cloudflare Pages > Edit) and
@@ -99,6 +100,15 @@ jobs:
           accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           command: pages deploy dist --project-name=${{ env.PROJECT }} --branch=${{ steps.branch.outputs.name }} --commit-hash=${{ steps.branch.outputs.commit }} --commit-dirty=true
           gitHubToken: ${{ secrets.GITHUB_TOKEN }}
+      - name: Deploy to the shared preview alias (preview.isitpq.com)
+        # preview.isitpq.com points at the `preview` branch alias, so it shows the most
+        # recent pull request preview. Each PR keeps its own alias as well.
+        if: steps.config.outputs.ready == 'true' && github.event_name == 'pull_request'
+        uses: cloudflare/wrangler-action@v4
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          command: pages deploy dist --project-name=${{ env.PROJECT }} --branch=preview --commit-hash=${{ steps.branch.outputs.commit }} --commit-dirty=true
       - name: Summary
         if: steps.config.outputs.ready == 'true'
         env:
@@ -119,7 +129,9 @@ jobs:
         with:
           script: |
             const marker = "<!-- isitpq-preview -->";
-            const body = `${marker}\n**Preview:** ${process.env.URL}\n\nBuilt from ${process.env.SHA.slice(0, 7)}.`;
+            const body =
+              `${marker}\n**Preview:** ${process.env.URL}\n\n` +
+              `Built from ${process.env.SHA.slice(0, 7)}. https://preview.isitpq.com shows the most recent preview of any pull request.`;
             const { owner, repo } = context.repo;
             const issue_number = context.payload.pull_request.number;
             const comments = await github.paginate(github.rest.issues.listComments, {
