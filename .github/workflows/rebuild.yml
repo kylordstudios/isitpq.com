@@ -1,0 +1,25 @@
+# Rebuilds the site every day, so date-based text (end-of-life warnings, "possibly
+# outdated" notices) stays current without a new commit. Cloudflare Pages does the build;
+# this only calls its deploy hook.
+name: Daily rebuild
+
+on:
+  schedule:
+    - cron: "17 4 * * *"
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  rebuild:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Trigger Cloudflare Pages deploy hook
+        env:
+          DEPLOY_HOOK: ${{ secrets.CF_PAGES_DEPLOY_HOOK }}
+        run: |
+          if [ -z "$DEPLOY_HOOK" ]; then
+            echo "::warning::Set the CF_PAGES_DEPLOY_HOOK secret to enable daily rebuilds."
+            exit 0
+          fi
+          curl --fail --silent --show-error -X POST "$DEPLOY_HOOK"

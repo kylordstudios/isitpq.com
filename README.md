@@ -48,6 +48,10 @@ validates and builds them. One-time setup in the Cloudflare dashboard:
    The build reads the Node.js version from `.node-version`.
 3. Add the environment variable `ASTRO_TELEMETRY_DISABLED=1`.
 4. Custom domains → add `isitpq.com`.
+5. Settings → Builds → Deploy hooks: create a hook for `main` and store its URL as the
+   GitHub repository secret `CF_PAGES_DEPLOY_HOOK`. `.github/workflows/rebuild.yml` calls
+   it every day, so end-of-life warnings and "possibly outdated" notices appear without a
+   new commit.
 
 The build writes `dist/_redirects` (301s for entry aliases such as `/chrome`).
 `public/_headers` sets CORS on `/api/*` and `/schemas/*`. Test locally with
