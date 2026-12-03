@@ -14,17 +14,29 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Check out the base branch (trusted code)
-        uses: actions/checkout@v4
-        with:
-          ref: ${{ github.event.pull_request.base.sha }}
-          path: base
-          persist-credentials: false
+        # actions/checkout cannot clone SHA-256 repositories (actions/checkout#1843).
+        env:
+          TOKEN: ${{ github.token }}
+          REF: ${{ github.event.pull_request.base.sha }}
+        run: |
+          git init -q --object-format=sha256 base
+          cd base
+          git remote add origin "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY"
+          auth="AUTHORIZATION: basic $(printf 'x-access-token:%s' "$TOKEN" | base64 -w0)"
+          git -c http.extraheader="$auth" fetch -q --no-tags --depth=1 origin "$REF"
+          git checkout -q --detach FETCH_HEAD
       - name: Check out the PR merge commit (data under review)
-        uses: actions/checkout@v4
-        with:
-          path: pr
-          fetch-depth: 0
-          persist-credentials: false
+        # actions/checkout cannot clone SHA-256 repositories (actions/checkout#1843).
+        env:
+          TOKEN: ${{ github.token }}
+          REF: ${{ github.sha }}
+        run: |
+          git init -q --object-format=sha256 pr
+          cd pr
+          git remote add origin "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY"
+          auth="AUTHORIZATION: basic $(printf 'x-access-token:%s' "$TOKEN" | base64 -w0)"
+          git -c http.extraheader="$auth" fetch -q --no-tags origin "$REF"
+          git checkout -q --detach FETCH_HEAD
       - uses: actions/setup-node@v4
         with:
           node-version-file: base/.node-version
