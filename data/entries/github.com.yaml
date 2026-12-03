@@ -6,23 +6,24 @@ vendor: GitHub, Inc.
 homepage: https://github.com/
 aliases: [github]
 summary: >-
-  Git over SSH uses hybrid post-quantum key exchange. Everything GitHub authenticates with
-  public keys is classical: TLS certificates, SSH keys, GitHub App and Actions OIDC tokens,
-  and commit signatures. Webhook signatures use symmetric HMAC.
+  Git over SSH uses hybrid post-quantum key exchange. HTTPS (the website, the API and Git
+  over HTTPS) does not: github.com accepts no post-quantum TLS group. Everything GitHub
+  authenticates with public keys is classical: TLS certificates, SSH keys, GitHub App and
+  Actions OIDC tokens, and commit signatures. Webhook signatures use symmetric HMAC.
 last_verified: "2026-12-03"
 components:
   - id: website
     name: Website (github.com over HTTPS)
     aspects:
       - type: confidentiality
-        status: unknown
+        status: none
       - type: authentication
         status: none
   - id: api
     name: REST and GraphQL API (api.github.com)
     aspects:
       - type: confidentiality
-        status: unknown
+        status: none
       - type: authentication
         status: none
         notes: |
@@ -37,7 +38,7 @@ components:
     name: Git over HTTPS
     aspects:
       - type: confidentiality
-        status: unknown
+        status: none
       - type: authentication
         status: none
   - id: git-ssh
