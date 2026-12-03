@@ -1,12 +1,40 @@
 ---
 import Base from "../layouts/Base.astro";
-import { REPO_URL } from "../site.ts";
+import { CONTRIBUTING_URL, newEntryUrl } from "../lib/contribute.ts";
 ---
 
 <Base title="Not found – isitpq.com">
   <h1>We don't know about that one yet</h1>
   <p>
-    There is no entry at this address. Check the <a href="/">list of all entries</a>, or{" "}
-    <a href={`${REPO_URL}/blob/main/CONTRIBUTING.md`}>add it with a pull request</a>.
+    There is no entry at this address. Check the <a href="/">list of all entries</a>.
   </p>
+  <aside class="contribute">
+    <h2>Add it yourself</h2>
+    <p>
+      Entries are short YAML files on GitHub. We open a pre-filled template in your browser and turn
+      your change into a pull request. <a href={CONTRIBUTING_URL}>How entries work</a>.
+    </p>
+    <p class="contribute-actions">
+      <a id="add-this" class="button button-primary" href={newEntryUrl()}>
+        <span aria-hidden="true">＋</span> Add <span id="add-name">this product</span>
+      </a>
+    </p>
+  </aside>
 </Base>
+
+<script>
+  // Pre-fill the file name from the URL the visitor tried, e.g. /wireguard -> wireguard.yaml.
+  const slug = location.pathname
+    .split("/")
+    .filter(Boolean)[0]
+    ?.toLowerCase()
+    .replace(/[^a-z0-9.-]+/g, "-")
+    .replace(/^[-.]+|[-.]+$/g, "");
+  if (slug && slug !== "404.html") {
+    const link = document.getElementById("add-this") as HTMLAnchorElement;
+    const url = new URL(link.href);
+    url.searchParams.set("filename", `${slug}.yaml`);
+    link.href = url.toString();
+    document.getElementById("add-name")!.textContent = slug;
+  }
+</script>

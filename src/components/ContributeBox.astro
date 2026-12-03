@@ -1,0 +1,46 @@
+---
+import { CONTRIBUTING_URL, editUrl, issueUrl, newEntryUrl } from "../lib/contribute.ts";
+import type { Entry } from "../lib/model.ts";
+
+interface Props {
+  entry?: Entry;
+}
+const { entry } = Astro.props;
+---
+
+<aside class="contribute">
+  {entry ? (
+    <>
+      <h2>Help keep this page accurate</h2>
+      <p>
+        isitpq.com is maintained by its readers. If you know a version number, a newer release, or a
+        vendor announcement we are missing, edit the entry on GitHub. Your change becomes a pull
+        request that we review.
+      </p>
+      <p class="contribute-actions">
+        <a class="button button-primary" href={editUrl(entry.file)}>
+          <span aria-hidden="true">✎</span> Edit this entry on GitHub
+        </a>
+        <a class="button" href={issueUrl(entry.slug, entry.data.name)}>
+          Report a problem
+        </a>
+      </p>
+    </>
+  ) : (
+    <>
+      <h2>Missing something?</h2>
+      <p>
+        Every entry is a short YAML file on GitHub. Add a product, library or service in your
+        browser: we open a pre-filled template and turn your change into a pull request.
+      </p>
+      <p class="contribute-actions">
+        <a class="button button-primary" href={newEntryUrl()}>
+          <span aria-hidden="true">＋</span> Add a product
+        </a>
+        <a class="button" href={CONTRIBUTING_URL}>
+          How entries work
+        </a>
+      </p>
+    </>
+  )}
+</aside>

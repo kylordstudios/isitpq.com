@@ -7,8 +7,9 @@ import { ASPECT_LABELS, aspectAnswer } from "../lib/verdict.ts";
 interface Props {
   aspect: Aspect;
   componentId: string;
+  editUrl: string;
 }
-const { aspect: a, componentId } = Astro.props;
+const { aspect: a, componentId, editUrl } = Astro.props;
 const since = a.since ? (a.since_date ? `${a.since} (${a.since_date})` : a.since) : a.since_date;
 const showDefault = a.default !== undefined && (a.status === "supported" || a.status === "partial");
 ---
@@ -51,6 +52,12 @@ const showDefault = a.default !== undefined && (a.status === "supported" || a.st
     )}
   </dl>
   {a.notes && <div class="notes" set:html={markdown(a.notes)} />}
+  {a.status === "unknown" && (
+    <p class="help-wanted">
+      <span aria-hidden="true">🙋</span> We don't know this yet.{" "}
+      <a href={editUrl}>Know the answer? Add it on GitHub</a> with a source.
+    </p>
+  )}
   {a.history && (
     <details class="history">
       <summary>History</summary>

@@ -7,7 +7,9 @@ import { getEntries } from "../lib/entries.ts";
 import { markdown } from "../lib/markdown.ts";
 import type { Entry } from "../lib/model.ts";
 import { ASPECT_LABELS, aspectSummary, headline, overall, summarySince } from "../lib/verdict.ts";
-import { REPO_URL, SITE_URL } from "../site.ts";
+import ContributeBox from "../components/ContributeBox.astro";
+import { daysSince, editUrl, issueUrl, STALE_AFTER_DAYS } from "../lib/contribute.ts";
+import { SITE_URL } from "../site.ts";
 
 export const getStaticPaths = (async () => {
   const entries = await getEntries();
@@ -40,6 +42,7 @@ const { entry, dependsOn, usedBy, redirect } = Astro.props;
 const d = entry.data;
 const summary = aspectSummary(d);
 const verdict = overall(d);
+const stale = daysSince(d.last_verified) > STALE_AFTER_DAYS;
 const description = `Post-quantum status of ${d.name}: ${[...summary]
   .map(([t, a]) => `${ASPECT_LABELS[t]}: ${a.label}`)
   .join("; ")}.`;
@@ -72,6 +75,18 @@ const description = `Post-quantum status of ${d.name}: ${[...summary]
       <p class={`verdict verdict-${verdict.key}`}>
         <span aria-hidden="true">{verdict.icon}</span> {headline(d)}
       </p>
+      <div class={`edit-bar${stale ? " edit-bar-stale" : ""}`}>
+        <span>
+          {stale ? <strong>Possibly outdated:</strong> : "Community-maintained."} Last verified{" "}
+          {d.last_verified}.
+        </span>
+        <a class="button button-primary" href={editUrl(entry.file)}>
+          <span aria-hidden="true">✎</span> Edit this entry
+        </a>
+        <a class="button" href={issueUrl(entry.slug, d.name)}>
+          Report a problem
+        </a>
+      </div>
       <ul class="aspect-summary">
         {[...summary].map(([t, a]) => {
           const since = summarySince(d, t);
@@ -108,7 +123,7 @@ const description = `Post-quantum status of ${d.name}: ${[...summary]
           </h2>
           {c.description && <div class="component-desc" set:html={markdown(c.description)} />}
           {c.aspects.map((a) => (
-            <AspectDetails aspect={a} componentId={c.id} />
+            <AspectDetails aspect={a} componentId={c.id} editUrl={editUrl(entry.file)} />
           ))}
         </section>
       ))}
@@ -125,10 +140,9 @@ const description = `Post-quantum status of ${d.name}: ${[...summary]
           .
         </p>
       )}
+      <ContributeBox entry={entry} />
       <p class="meta muted">
-        Last verified {d.last_verified}. Something wrong or outdated?{" "}
-        <a href={`${REPO_URL}/edit/main/${entry.file}`}>Edit this entry on GitHub</a> ·{" "}
-        <a href={`/api/${entry.slug}.json`}>JSON</a>
+        Machine-readable: <a href={`/api/${entry.slug}.json`}>/api/{entry.slug}.json</a>
       </p>
     </article>
   </Base>

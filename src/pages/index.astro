@@ -3,7 +3,8 @@ import Base from "../layouts/Base.astro";
 import Badge from "../components/Badge.astro";
 import { getEntries } from "../lib/entries.ts";
 import { aspectSummary } from "../lib/verdict.ts";
-import { REPO_URL } from "../site.ts";
+import ContributeBox from "../components/ContributeBox.astro";
+import { newEntryUrl } from "../lib/contribute.ts";
 
 const entries = (await getEntries()).map((e) => ({
   ...e,
@@ -21,6 +22,14 @@ const entries = (await getEntries()).map((e) => ({
       Which products, libraries and services protect you against quantum attackers, and since which
       version. Each entry separates <strong>key exchange</strong> (protects today's traffic against
       harvest-now-decrypt-later) from <strong>authentication</strong> and signatures.
+    </p>
+    <p class="hero-actions">
+      <a class="button button-primary" href={newEntryUrl()}>
+        <span aria-hidden="true">＋</span> Add a product
+      </a>
+      <span class="muted">
+        Community-maintained. Every entry is a YAML file you can edit on GitHub.
+      </span>
     </p>
     <label class="search">
       <span class="visually-hidden">Filter entries</span>
@@ -61,8 +70,13 @@ const entries = (await getEntries()).map((e) => ({
     </tbody>
   </table>
   <p id="no-results" class="muted" hidden>
-    No entries match. <a href={`${REPO_URL}/blob/main/CONTRIBUTING.md`}>Add one?</a>
+    No entries match.{" "}
+    <a id="add-missing" href={newEntryUrl()}>
+      Add it to the registry
+    </a>
+    .
   </p>
+  <ContributeBox />
   <p class="muted">
     Machine-readable: <a href="/api/index.json">/api/index.json</a>, and{" "}
     <code>/api/&lt;name&gt;.json</code> per entry.
@@ -73,6 +87,7 @@ const entries = (await getEntries()).map((e) => ({
   const input = document.getElementById("filter") as HTMLInputElement;
   const rows = [...document.querySelectorAll<HTMLTableRowElement>("#registry tbody tr")];
   const none = document.getElementById("no-results")!;
+  const addLink = document.getElementById("add-missing") as HTMLAnchorElement;
   input.addEventListener("input", () => {
     const terms = input.value.toLowerCase().split(/\s+/).filter(Boolean);
     let shown = 0;
@@ -82,5 +97,16 @@ const entries = (await getEntries()).map((e) => ({
       if (match) shown++;
     }
     none.hidden = shown > 0;
+    // Pre-fill the new-entry template with what the visitor searched for.
+    const slug = input.value
+      .trim()
+      .toLowerCase()
+      .replace(/[^a-z0-9.-]+/g, "-")
+      .replace(/^[-.]+|[-.]+$/g, "");
+    if (slug) {
+      const url = new URL(addLink.href);
+      url.searchParams.set("filename", `${slug}.yaml`);
+      addLink.href = url.toString();
+    }
   });
 </script>
