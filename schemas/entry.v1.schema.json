@@ -190,7 +190,7 @@
         },
         "notes": {
           "type": "string",
-          "description": "Details in Markdown."
+          "description": "Significant details in Markdown: caveats, limits, deprecations, what users must change. Not test commands, how it was checked, or restatements of the status, since or algorithms."
         },
         "history": {
           "type": "array",

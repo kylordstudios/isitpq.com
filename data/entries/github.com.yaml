@@ -16,18 +16,13 @@ components:
     aspects:
       - type: confidentiality
         status: unknown
-        notes: |
-          Test with `go run ./tools/pqprobe https://github.com` from this repository.
       - type: authentication
         status: none
-        notes: Uses a classical Web PKI certificate.
   - id: api
     name: REST and GraphQL API (api.github.com)
     aspects:
       - type: confidentiality
         status: unknown
-        notes: |
-          Test with `go run ./tools/pqprobe https://api.github.com` from this repository.
       - type: authentication
         status: none
         notes: |
@@ -45,7 +40,6 @@ components:
         status: unknown
       - type: authentication
         status: none
-        notes: Uses a classical Web PKI certificate. Users authenticate with tokens.
   - id: git-ssh
     name: Git over SSH
     description: Includes SSH host keys and the SSH keys users upload to authenticate.
@@ -56,10 +50,6 @@ components:
         since_date: "2025-09-17"
         algorithms: [mlkem768x25519-sha256, sntrup761x25519-sha512]
         conditions: Not on GitHub Enterprise Cloud with data residency in the US region, because the algorithms are not FIPS-approved.
-        notes: |
-          Clients that prefer a post-quantum key exchange, such as OpenSSH 9.0 and later, use it
-          automatically; OpenSSH 10 negotiates `mlkem768x25519-sha256`. `pqprobe` observed both
-          methods in github.com's key exchange offer on 2026-12-03.
         history:
           - date: "2025-09-17"
             note: "`sntrup761x25519-sha512` enabled on github.com and non-US GitHub Enterprise Cloud regions."
@@ -88,7 +78,6 @@ components:
       - type: authentication
         status: none
         algorithms: [RS256]
-        notes: The JWT must be signed with `RS256` (RSA).
         sources:
           - title: "GitHub Docs: Generating a JSON Web Token for a GitHub App"
             url: https://docs.github.com/en/apps/creating-github-apps/authenticating-with-a-github-app/generating-a-json-web-token-jwt-for-a-github-app
@@ -140,11 +129,9 @@ components:
     aspects:
       - type: authentication
         status: unknown
-        notes: GitHub's documentation does not name the passkey signature algorithms it accepts.
   - id: attestations
     name: Artifact attestations
     description: Build provenance signed through Sigstore.
     aspects:
       - type: authentication
         status: unknown
-        notes: GitHub's documentation does not name the signing algorithm.

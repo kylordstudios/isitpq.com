@@ -75,6 +75,10 @@ has several (`website`, `api`, `git-https`, `git-ssh`). Each component lists **a
 `supported` and `partial` require `default` and at least one source. Do not write
 `status: yes` or `no`: YAML reads those as booleans and validation rejects them.
 
+Keep `notes` for things that matter to a reader deciding whether they are protected:
+caveats, limits, deprecations, and what they must change. Leave out test commands,
+how you checked, and anything the status, `since` or `algorithms` already say.
+
 `since` is the first version in which the status holds. For `default: true` it is
 the first version where PQ is on by default. Record earlier steps under `history`.
 

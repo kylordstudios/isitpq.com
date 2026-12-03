@@ -18,12 +18,8 @@ components:
         default: true
         algorithms: [X25519MLKEM768]
         conditions: Depends on the TLS backend curl is built with and that backend's version.
-        notes: |
-          Check what your build negotiates with `curl -v https://example.com`.
-          Force a group with `--curves X25519MLKEM768`.
         sources:
           - title: "Everything curl: Post-quantum"
             url: https://everything.curl.dev/usingcurl/tls/post-quantum.html
       - type: authentication
         status: unknown
-        notes: Depends on the TLS backend. See the backend's entry.
