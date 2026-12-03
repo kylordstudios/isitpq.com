@@ -30,7 +30,7 @@ No source means `unknown`.
 | --- | --- |
 | Large platform with many services (AWS, Google Cloud, Azure) | One entry per service with `part_of: aws`; the parent entry can stay a stub |
 | Product inside another entry's platform (GitHub Container Registry) | A component of the parent, or its own entry with `part_of` if it has many components |
-| Operating system or distribution | Components per subsystem (TLS library, SSH, VPN, update signing); `via: {entry: openssh, version: "10.0"}` where support comes from a shipped package; `since` is the OS release |
+| Operating system or distribution | One entry per supported release (`ubuntu-26.04`, `part_of: ubuntu`); the parent has no components and shows the releases side by side. Components per subsystem (TLS library, SSH, VPN, update signing), with `via: {entry: openssh, version: "10.2p1"}` for the shipped package |
 | Protocol (WireGuard, IKEv2, Noise) | `kind: protocol`; `standards: [RFC …]` instead of versions; PQ extensions are `supported` with `default: false` |
 | App that differs per platform | Components with `platforms: [...]` |
 | Product with a caveat readers must see first (not end-to-end encrypted by default) | `warning` on the entry, backed by a source on the relevant aspect |
@@ -89,8 +89,8 @@ mark what is unconfirmed.
 
 ## Operating systems and distributions
 
-What matters is what each release ships **today** (its updates and security pockets), not
-what it launched with. Release notes describe launch versions and can disagree with the
+What matters is what each release ships **today**, with all updates installed, not what it
+launched with. Release notes describe launch versions and can disagree with the
 archive; the archive wins.
 
 1. **Current package versions per supported release** from the archive itself:
@@ -98,7 +98,6 @@ archive; the archive wins.
      `curl -s "https://api.launchpad.net/devel/ubuntu/+archive/primary?ws.op=getPublishedSources&source_name=openssl&exact_match=true&status=Published&distro_series=https://api.launchpad.net/devel/ubuntu/<series>"`
      (take the Updates or Security pocket; series names from `https://api.launchpad.net/devel/ubuntu/series`).
    - Debian: `https://sources.debian.org/api/src/<package>/`; Fedora: `https://src.fedoraproject.org`.
-   - Also check older releases' Release pocket to find the first release (`since`).
 2. **Distro patches and build options** that change upstream defaults. Read the packaging at
    the shipped version: `debian/patches/series`, `debian/rules` (configure flags),
    `debian/control` (build dependencies, e.g. GnuTLS has ML-KEM only with leancrypto), the
@@ -114,9 +113,11 @@ archive; the archive wins.
    help when a project's own git web refuses bots.
 6. **Archive signatures** are measurable: download `dists/<series>/InRelease` and run
    `gpg --list-packets` on its signature block (`algo 1` is RSA).
-7. **Record:** `via: {entry, version}` with the shipped upstream version, `since` as the first
-   release where the status holds, and `history` with one event per release that changed it,
-   including newer interim releases. Cite the archive's package page as a source.
+7. **Record** one entry per supported release, named for the release (`ubuntu-24.04`,
+   `part_of: ubuntu`). Use `via: {entry, version}` with the upstream version the release
+   ships today. Use `since` and `history` only for changes within the release, such as a
+   backport in an update. Cite the archive's package page as a source. Add an entry for each
+   new release when it comes out.
 
 ## Versioned software: what to check
 
