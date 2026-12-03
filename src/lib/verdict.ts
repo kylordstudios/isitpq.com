@@ -135,15 +135,19 @@ export function milestones(entry: EntryData): VersionMilestone[] {
 
 /**
  * Compare version strings such as "9.0", "10.6p2", "0.23.27" or "go1.24".
- * Numeric runs compare as numbers, letter runs as text; a prefix sorts first.
+ * Numeric runs compare as numbers, letter runs as text.
  */
 export function compareVersions(a: string, b: string): number {
   const parts = (v: string) => v.replace(/^[^0-9]*/, "").match(/\d+|[a-z]+/gi) ?? [];
   const pa = parts(a);
   const pb = parts(b);
   for (let i = 0; i < Math.max(pa.length, pb.length); i++) {
-    if (pa[i] === undefined) return -1;
-    if (pb[i] === undefined) return 1;
+    // A missing numeric part counts as 0 ("3.5" equals "3.5.0"); a missing part before
+    // letters sorts first ("10.6" precedes "10.6p2").
+    if (pa[i] === undefined) pa[i] = /^\d+$/.test(pb[i]) ? "0" : "";
+    if (pb[i] === undefined) pb[i] = /^\d+$/.test(pa[i]) ? "0" : "";
+    if (pa[i] === "") return -1;
+    if (pb[i] === "") return 1;
     const na = /^\d+$/.test(pa[i]);
     const nb = /^\d+$/.test(pb[i]);
     if (na && nb) {

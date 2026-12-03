@@ -177,7 +177,10 @@ describe("versions", () => {
     lt("10.6", "10.6p2");
     lt("go1.23.4", "1.24");
     lt("123", "124");
+    lt("1.27", "1.27.4");
     expect(v.compareVersions("3.5.0", "3.5.0")).toBe(0);
+    expect(v.compareVersions("3.5", "3.5.0")).toBe(0);
+    expect(v.compareVersions("3.5.0", "3.5")).toBe(0);
     expect(v.compareVersions("v1.27.4", "1.27")).toBe(1);
   });
 
