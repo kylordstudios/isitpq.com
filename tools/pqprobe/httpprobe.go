@@ -3,6 +3,7 @@ package main
 import (
 	"context"
 	"crypto/tls"
+	"crypto/x509"
 	"encoding/json"
 	"fmt"
 	"io"
@@ -44,13 +45,16 @@ func isPQJOSE(s string) bool {
 	return strings.HasPrefix(s, "ML-DSA") || strings.HasPrefix(s, "SLH-DSA") || s == "AKP"
 }
 
-func ProbeHTTP(ctx context.Context, t Target, timeout time.Duration, oidc bool) *HTTPResult {
+func ProbeHTTP(ctx context.Context, t Target, timeout time.Duration, roots *x509.CertPool, oidc bool) *HTTPResult {
 	res := &HTTPResult{}
 	client := &http.Client{
 		Timeout: timeout,
 		// Do not follow redirects: we report on this origin only.
 		CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse },
-		Transport:     &http.Transport{TLSClientConfig: &tls.Config{ServerName: t.Host}},
+		Transport: &http.Transport{
+			Proxy:           http.ProxyFromEnvironment,
+			TLSClientConfig: &tls.Config{ServerName: t.Host, RootCAs: roots},
+		},
 	}
 	origin := "https://" + t.Addr()
 	if t.Port == "443" {

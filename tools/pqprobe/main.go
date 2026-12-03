@@ -94,7 +94,7 @@ func Probe(ctx context.Context, arg string, timeout time.Duration, roots *x509.C
 		if r.TLS.Error != "" {
 			r.Error = r.TLS.Error
 		} else if t.HTTP {
-			r.HTTP = ProbeHTTP(ctx, t, timeout, oidc)
+			r.HTTP = ProbeHTTP(ctx, t, timeout, roots, oidc)
 		}
 	case "ssh":
 		r.SSH = ProbeSSH(ctx, t, timeout)
@@ -216,6 +216,22 @@ func PrintText(w io.Writer, r Report) {
 				state = "error: " + g.Error
 			}
 			fmt.Fprintf(w, "    %-20s %s\n", g.Group, state)
+		}
+	}
+	if h := r.HTTP; h != nil {
+		if h.Error != "" {
+			fmt.Fprintf(w, "    HTTP check failed: %s\n", h.Error)
+		}
+		if o := h.OIDC; o != nil {
+			var keys []string
+			for _, k := range o.Keys {
+				keys = append(keys, strings.TrimSpace(k.Kty+" "+k.Alg+" "+k.Crv))
+			}
+			fmt.Fprintf(w, "    OIDC issuer %s signs with %s; keys: %s\n", o.Issuer,
+				strings.Join(o.SigningAlgorithms, ", "), strings.Join(uniq(keys), ", "))
+			if o.Error != "" {
+				fmt.Fprintf(w, "    OIDC: %s\n", o.Error)
+			}
 		}
 	}
 	if r.SSH != nil {
