@@ -1,0 +1,45 @@
+# yaml-language-server: $schema=../../schemas/entry.v1.schema.json
+schema_version: 1
+name: Google Chrome
+kind: browser
+vendor: Google
+homepage: https://www.google.com/chrome/
+aliases: [chrome]
+summary: >-
+  Chrome uses hybrid post-quantum key exchange by default on desktop for TLS 1.3 and QUIC.
+  Server certificates are still classical.
+last_verified: "2026-12-03"
+components:
+  - id: browsing
+    name: Web browsing (TLS 1.3 and QUIC)
+    aspects:
+      - type: key-exchange
+        status: supported
+        default: true
+        since: "124"
+        since_date: "2024-04"
+        algorithms: [X25519MLKEM768]
+        conditions: Default on desktop platforms. Default on Android is not confirmed.
+        notes: |
+          Chrome 124 enabled the draft hybrid `X25519Kyber768` by default on all desktop platforms.
+          The Chrome Platform Status entry plans the switch to the standardized `X25519MLKEM768`
+          for Chrome 131.
+        history:
+          - version: "124"
+            note: X25519Kyber768 (pre-standard Kyber draft) enabled by default on desktop.
+          - version: "131"
+            note: Planned switch to the final ML-KEM standard, X25519MLKEM768.
+        sources:
+          - title: "Chromium blog: Advancing our amazing bet on asymmetric cryptography (May 2024)"
+            url: https://blog.google/chromium/advancing-our-amazing-bet-on-asymmetric/
+          - title: "Chrome Platform Status: X25519Kyber768 key encapsulation for TLS"
+            url: https://chromestatus.com/feature/5257822742249472
+      - type: authentication
+        status: none
+        notes: |
+          Chrome accepts only classical certificates in the Web PKI. Google recommends against
+          standardizing ML-DSA in X.509 for the Web PKI right away and explores more efficient
+          designs such as Merkle Tree Certificates.
+        sources:
+          - title: "Chromium blog: Advancing our amazing bet on asymmetric cryptography (May 2024)"
+            url: https://blog.google/chromium/advancing-our-amazing-bet-on-asymmetric/

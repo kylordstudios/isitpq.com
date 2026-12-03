@@ -1,0 +1,65 @@
+# yaml-language-server: $schema=../../schemas/entry.v1.schema.json
+schema_version: 1
+name: OpenSSH
+kind: tool
+vendor: OpenBSD Project
+homepage: https://www.openssh.org/
+aliases: [ssh]
+summary: >-
+  OpenSSH has used hybrid post-quantum key exchange by default since 9.0 (2022), and ML-KEM by default since 10.0.
+  Hybrid ML-DSA signatures for keys arrived in 10.6.
+last_verified: "2026-12-03"
+components:
+  - id: ssh
+    name: SSH client and server
+    aspects:
+      - type: key-exchange
+        status: supported
+        default: true
+        since: "9.0"
+        since_date: "2022-04-08"
+        algorithms: [mlkem768x25519-sha256, sntrup761x25519-sha512]
+        notes: |
+          Since 10.1, `ssh` warns when a connection negotiates a key exchange that is not post-quantum
+          (`WarnWeakCrypto`, on by default).
+        history:
+          - version: "9.0"
+            date: "2022-04-08"
+            note: "`sntrup761x25519-sha512@openssh.com` becomes the default key exchange."
+          - version: "9.9"
+            date: "2024-09-19"
+            note: "`mlkem768x25519-sha256` added and enabled, not yet preferred."
+          - version: "10.0"
+            date: "2025-04-09"
+            note: "`mlkem768x25519-sha256` becomes the default key exchange."
+          - version: "10.1"
+            date: "2025-10-06"
+            note: Warning when a connection does not use post-quantum key exchange.
+        sources:
+          - title: OpenSSH release notes
+            url: https://www.openssh.org/releasenotes.html
+          - title: Post-quantum cryptography in OpenSSH
+            url: https://www.openssh.org/pq.html
+      - type: authentication
+        status: supported
+        default: false
+        since: "10.6"
+        since_date: "2026-10-06"
+        algorithms: [ssh-mldsa44-ed25519]
+        notes: |
+          Host and user authentication is post-quantum only with `ssh-mldsa44-ed25519` keys,
+          which you generate and deploy yourself. Ed25519, ECDSA and RSA keys remain classical.
+          Keys from the experimental `@openssh.com` implementation (10.4) must be regenerated.
+        history:
+          - version: "10.4"
+            date: "2026-07-06"
+            note: Experimental hybrid ML-DSA signature scheme, not enabled by default.
+          - version: "10.6"
+            date: "2026-10-06"
+            note: "`ssh-mldsa44-ed25519` enabled, without the `@openssh.com` suffix."
+          - version: 10.6p2
+            date: "2026-11-05"
+            note: "`ssh-mldsa44-ed25519` allowed as a CA signature algorithm."
+        sources:
+          - title: OpenSSH release notes
+            url: https://www.openssh.org/releasenotes.html

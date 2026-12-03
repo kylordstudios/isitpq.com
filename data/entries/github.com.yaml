@@ -1,0 +1,64 @@
+# yaml-language-server: $schema=../../schemas/entry.v1.schema.json
+schema_version: 1
+name: GitHub
+kind: service
+vendor: GitHub, Inc.
+homepage: https://github.com/
+aliases: [github]
+summary: >-
+  Git over SSH uses hybrid post-quantum key exchange. The post-quantum status of HTTPS endpoints
+  is not yet verified.
+last_verified: "2026-12-03"
+components:
+  - id: website
+    name: Website (github.com over HTTPS)
+    aspects:
+      - type: key-exchange
+        status: unknown
+        notes: |
+          Test with `openssl s_client -connect github.com:443 -groups X25519MLKEM768` (OpenSSL 3.5 or later).
+      - type: authentication
+        status: none
+        notes: Uses a classical Web PKI certificate.
+  - id: api
+    name: REST and GraphQL API (api.github.com)
+    aspects:
+      - type: key-exchange
+        status: unknown
+      - type: authentication
+        status: none
+        notes: Uses a classical Web PKI certificate.
+  - id: git-https
+    name: Git over HTTPS
+    aspects:
+      - type: key-exchange
+        status: unknown
+      - type: authentication
+        status: none
+        notes: Uses a classical Web PKI certificate. Users authenticate with tokens.
+  - id: git-ssh
+    name: Git over SSH
+    description: Includes SSH host keys and the SSH keys users upload to authenticate.
+    aspects:
+      - type: key-exchange
+        status: supported
+        default: true
+        since_date: "2025-09-17"
+        algorithms: [sntrup761x25519-sha512, mlkem768x25519-sha256]
+        conditions: Not on GitHub Enterprise Cloud with data residency in the US region, because the algorithms are not FIPS-approved.
+        notes: |
+          Clients that prefer a post-quantum key exchange, such as OpenSSH 9.0 and later, use it automatically.
+          Check with `ssh -v git@github.com 2>&1 | grep 'kex: algorithm'`.
+        history:
+          - date: "2025-09-17"
+            note: "`sntrup761x25519-sha512` enabled on github.com and non-US GitHub Enterprise Cloud regions."
+          - date: "2026-10-14"
+            note: "Announced date for adding `mlkem768x25519-sha256`. GitHub Enterprise Server gets it in 3.24."
+        sources:
+          - title: "GitHub blog: Post-quantum security for SSH access on GitHub"
+            url: https://github.blog/engineering/platform-security/post-quantum-security-for-ssh-access-on-github/
+          - title: "GitHub changelog: Security improvements for SSH (2026-09-22)"
+            url: https://github.blog/changelog/2026-09-22-security-improvements-for-ssh
+      - type: authentication
+        status: none
+        notes: GitHub's SSH host keys and the user key types it accepts (Ed25519, ECDSA, RSA and their security-key variants) are classical.

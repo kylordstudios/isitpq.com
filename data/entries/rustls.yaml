@@ -1,0 +1,40 @@
+# yaml-language-server: $schema=../../schemas/entry.v1.schema.json
+schema_version: 1
+name: rustls
+kind: library
+homepage: https://github.com/rustls/rustls
+summary: >-
+  rustls prefers hybrid ML-KEM key exchange by default with its default `aws-lc-rs` crypto provider.
+last_verified: "2026-12-03"
+components:
+  - id: tls
+    name: TLS
+    aspects:
+      - type: key-exchange
+        status: supported
+        default: true
+        since: "0.23.27"
+        algorithms: [X25519MLKEM768]
+        conditions: With the `aws-lc-rs` crypto provider. The `ring` provider has no post-quantum key exchange.
+        notes: |
+          Pure `MLKEM768` is available but not enabled by default.
+        history:
+          - version: "0.23.22"
+            note: Post-quantum key exchange moves from the `rustls-post-quantum` crate into rustls, enabled at low priority.
+          - version: "0.23.27"
+            note: "`prefer-post-quantum` becomes a default feature: `X25519MLKEM768` is preferred."
+        sources:
+          - title: rustls releases
+            url: https://github.com/rustls/rustls/releases
+          - title: rustls manual, defaults
+            url: https://docs.rs/rustls/latest/rustls/manual/_05_defaults/index.html
+      - type: authentication
+        status: supported
+        default: false
+        since: "0.23.44"
+        algorithms: [ML-DSA]
+        conditions: With the `aws-lc-rs` crypto provider.
+        notes: ML-DSA certificates are enabled by default. Authentication is post-quantum only when the peer uses one.
+        sources:
+          - title: rustls releases
+            url: https://github.com/rustls/rustls/releases

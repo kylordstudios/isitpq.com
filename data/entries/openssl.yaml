@@ -1,0 +1,51 @@
+# yaml-language-server: $schema=../../schemas/entry.v1.schema.json
+schema_version: 1
+name: OpenSSL
+kind: library
+vendor: OpenSSL Project
+homepage: https://openssl-library.org/
+summary: >-
+  OpenSSL 3.5 adds ML-KEM, ML-DSA and SLH-DSA, and offers hybrid ML-KEM key exchange in TLS by default.
+last_verified: "2026-12-03"
+components:
+  - id: tls
+    name: TLS (libssl)
+    aspects:
+      - type: key-exchange
+        status: supported
+        default: true
+        since: "3.5.0"
+        since_date: "2025-04-08"
+        algorithms: [X25519MLKEM768, SecP256r1MLKEM768, SecP384r1MLKEM1024]
+        notes: |
+          The TLS client sends two key shares by default: `X25519MLKEM768` and `X25519`.
+        sources:
+          - title: OpenSSL 3.5 release notes
+            url: https://openssl-library.org/news/openssl-3.5-notes/
+          - title: OpenSSL 3.5 CHANGES.md
+            url: https://github.com/openssl/openssl/blob/openssl-3.5/CHANGES.md
+      - type: authentication
+        status: supported
+        default: false
+        since: "3.5.0"
+        since_date: "2025-04-08"
+        algorithms: [ML-DSA-44, ML-DSA-65, ML-DSA-87]
+        notes: |
+          The default TLS signature algorithm list starts with the three ML-DSA variants.
+          Authentication is post-quantum only when the peer presents an ML-DSA certificate.
+        sources:
+          - title: OpenSSL 3.5 CHANGES.md
+            url: https://github.com/openssl/openssl/blob/openssl-3.5/CHANGES.md
+  - id: libcrypto
+    name: Cryptographic primitives (libcrypto)
+    aspects:
+      - type: signatures
+        status: supported
+        default: false
+        since: "3.5.0"
+        since_date: "2025-04-08"
+        algorithms: [ML-DSA, SLH-DSA]
+        notes: ML-DSA (FIPS 204) and SLH-DSA (FIPS 205) are available through the provider API and CMS.
+        sources:
+          - title: OpenSSL 3.5 CHANGES.md
+            url: https://github.com/openssl/openssl/blob/openssl-3.5/CHANGES.md

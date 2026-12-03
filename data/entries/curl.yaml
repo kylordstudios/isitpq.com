@@ -1,0 +1,29 @@
+# yaml-language-server: $schema=../../schemas/entry.v1.schema.json
+schema_version: 1
+name: curl
+kind: tool
+homepage: https://curl.se/
+aliases: [libcurl]
+depends_on: [openssl, rustls]
+summary: >-
+  curl delegates post-quantum support to its TLS backend. A curl built against a PQ-capable backend,
+  such as OpenSSL 3.5 or later, negotiates hybrid key exchange without extra options.
+last_verified: "2026-12-03"
+components:
+  - id: tls
+    name: HTTPS and other TLS protocols
+    aspects:
+      - type: key-exchange
+        status: partial
+        default: true
+        algorithms: [X25519MLKEM768]
+        conditions: Depends on the TLS backend curl is built with and that backend's version.
+        notes: |
+          Check what your build negotiates with `curl -v https://example.com`.
+          Force a group with `--curves X25519MLKEM768`.
+        sources:
+          - title: "Everything curl: Post-quantum"
+            url: https://everything.curl.dev/usingcurl/tls/post-quantum.html
+      - type: authentication
+        status: unknown
+        notes: Depends on the TLS backend. See the backend's entry.
