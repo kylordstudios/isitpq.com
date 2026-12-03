@@ -38,31 +38,29 @@ npm run format
 
 ## Deployment
 
-GitHub Actions builds the site and uploads it to Cloudflare Pages
-(`.github/workflows/deploy.yml`). Cloudflare's own Git builds cannot clone this
-repository, because it uses SHA-256 object IDs.
+The site is a Cloudflare Worker that serves the static build (`wrangler.jsonc`). GitHub
+Actions builds and deploys it (`.github/workflows/deploy.yml`), because Cloudflare's own
+Git builds cannot clone this repository: it uses SHA-256 object IDs.
 
-- Pushes to `main` deploy to production. A daily run redeploys `main`, so end-of-life
-  warnings and "possibly outdated" notices stay current without a new commit.
-- Pull requests from branches in this repository get a preview deployment, with its URL
-  in a PR comment. The most recent preview is also at <https://preview.isitpq.com>. Pull requests from forks get no preview; `ci.yml` still checks them.
+- Pushes to `main` deploy production to `isitpq.com`. A daily run redeploys `main`, so
+  end-of-life warnings and "possibly outdated" notices stay current without a new commit.
+- Pull requests from branches in this repository get a Worker Preview at
+  `pr-<number>.preview.isitpq.com`, with its URL in a PR comment. Closing the pull
+  request deletes it. Pull requests from forks get no preview; `ci.yml` still checks them.
 
 One-time setup:
 
-1. In the Cloudflare Pages project: Settings → Builds → Branch control, turn off automatic
-   deployments for production and preview branches. Remove any deploy hooks.
-2. Add the custom domain `isitpq.com` under Custom domains. You can remove the
-   `ASTRO_TELEMETRY_DISABLED` variable from the project: the workflow sets it.
-3. Create a Cloudflare API token with the permission Account → Cloudflare Pages → Edit.
-4. For `preview.isitpq.com`: after the first pull request preview, add it under the
-   project's Custom domains, then in DNS change its CNAME target to
-   `preview.<project>.pages.dev`. Keep the record proxied.
-5. In GitHub: add the secrets `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID`, and the
-   repository variable `CLOUDFLARE_PAGES_PROJECT` with the Pages project's name.
+1. In the Worker's settings in Cloudflare, disconnect the Git repository (Workers Builds),
+   so Cloudflare stops trying to clone it.
+2. Create a Cloudflare API token with the template "Edit Cloudflare Workers".
+3. In GitHub, add the secrets `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID`.
+
+Custom domains (`isitpq.com`, and `preview.isitpq.com` for previews only) are set in
+`wrangler.jsonc`.
 
 The build writes `dist/_redirects` (301s for entry aliases such as `/chrome`).
 `public/_headers` sets CORS on `/api/*` and `/schemas/*`. Test locally with
-`npx wrangler pages dev dist`.
+`npm run build && npx wrangler dev`.
 
 ## Pull request reports
 
