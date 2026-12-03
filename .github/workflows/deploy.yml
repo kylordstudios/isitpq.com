@@ -1,0 +1,155 @@
+# Builds the site and deploys it to the Cloudflare Worker in wrangler.jsonc.
+#
+# Cloudflare's own Git builds cannot clone this repository (it uses SHA-256 object IDs),
+# so this workflow builds and deploys instead:
+#   - pushes to main and a daily run deploy production; the daily run keeps date-based
+#     text (end-of-life warnings, "possibly outdated") current;
+#   - pull requests from branches in this repository get a Worker Preview at
+#     pr-<number>.preview.isitpq.com, deleted when the pull request closes.
+#     Pull requests from forks get no secrets and no preview; ci.yml still checks them.
+#
+# Needs repository secrets CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID.
+name: Deploy
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    types: [opened, synchronize, reopened, closed]
+  schedule:
+    - cron: "17 4 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pull-requests: write
+
+concurrency:
+  group: deploy-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+  CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+  ASTRO_TELEMETRY_DISABLED: 1
+  WRANGLER_SEND_METRICS: false
+
+jobs:
+  deploy:
+    # Production; and a preview for each open pull request from this repository.
+    if: >-
+      github.event_name != 'pull_request' ||
+      (github.event.action != 'closed' &&
+       github.event.pull_request.head.repo.full_name == github.repository)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check configuration
+        id: config
+        run: |
+          if [ -z "$CLOUDFLARE_API_TOKEN" ] || [ -z "$CLOUDFLARE_ACCOUNT_ID" ]; then
+            echo "::warning::Set the CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID secrets to deploy."
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Check out with git
+        if: steps.config.outputs.ready == 'true'
+        # actions/checkout cannot clone SHA-256 repositories (actions/checkout#1843).
+        env:
+          TOKEN: ${{ github.token }}
+          # Previews show the PR branch as pushed, not GitHub's merge commit.
+          REF: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: |
+          git init -q --object-format=sha256 .
+          git remote add origin "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY"
+          auth="AUTHORIZATION: basic $(printf 'x-access-token:%s' "$TOKEN" | base64 -w0)"
+          git -c http.extraheader="$auth" fetch -q --no-tags --depth=1 origin "$REF"
+          git checkout -q --detach FETCH_HEAD
+      - uses: actions/setup-node@v7
+        if: steps.config.outputs.ready == 'true'
+        with:
+          node-version-file: .node-version
+          cache: npm
+      - run: npm ci
+        if: steps.config.outputs.ready == 'true'
+      - run: npm run build
+        if: steps.config.outputs.ready == 'true'
+
+      - name: Deploy production
+        if: steps.config.outputs.ready == 'true' && github.event_name != 'pull_request'
+        run: npx wrangler deploy
+
+      - name: Keep the preview out of search engines
+        if: steps.config.outputs.ready == 'true' && github.event_name == 'pull_request'
+        run: |
+          printf '\n/*\n  X-Robots-Tag: noindex\n' >> dist/_headers
+      - name: Deploy preview
+        id: preview
+        if: steps.config.outputs.ready == 'true' && github.event_name == 'pull_request'
+        env:
+          NAME: pr-${{ github.event.pull_request.number }}
+          SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          set -o pipefail
+          # With --json, wrangler also writes errors to stdout: print it either way.
+          status=0
+          output="$(npx wrangler preview --name "$NAME" --message "${SHA:0:12}" --json)" || status=$?
+          printf '%s\n' "$output"
+          [ "$status" -eq 0 ] || exit "$status"
+          # Upload progress lines come before the JSON object; keep only the object.
+          json="$(printf '%s\n' "$output" | sed -n '/^{/,/^}/p')"
+          url="$(printf '%s' "$json" | jq -er '.preview.urls[0]')"
+          deployment="$(printf '%s' "$json" | jq -er '.deployment.urls[0]')"
+          echo "url=$url" >> "$GITHUB_OUTPUT"
+          echo "deployment=$deployment" >> "$GITHUB_OUTPUT"
+      - name: Comment the preview URL on the pull request
+        if: steps.config.outputs.ready == 'true' && github.event_name == 'pull_request'
+        uses: actions/github-script@v9
+        env:
+          URL: ${{ steps.preview.outputs.url }}
+          DEPLOYMENT: ${{ steps.preview.outputs.deployment }}
+          SHA: ${{ github.event.pull_request.head.sha }}
+        with:
+          script: |
+            const marker = "<!-- isitpq-preview -->";
+            const body =
+              `${marker}\n**Preview:** ${process.env.URL}\n\n` +
+              `This build (${process.env.SHA.slice(0, 7)}): ${process.env.DEPLOYMENT}`;
+            const { owner, repo } = context.repo;
+            const issue_number = context.payload.pull_request.number;
+            const comments = await github.paginate(github.rest.issues.listComments, {
+              owner, repo, issue_number, per_page: 100,
+            });
+            const mine = comments.find((c) => c.user?.type === "Bot" && c.body?.startsWith(marker));
+            if (mine) {
+              await github.rest.issues.updateComment({ owner, repo, comment_id: mine.id, body });
+            } else {
+              await github.rest.issues.createComment({ owner, repo, issue_number, body });
+            }
+
+  delete-preview:
+    if: >-
+      github.event_name == 'pull_request' && github.event.action == 'closed' &&
+      github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out with git
+        # wrangler reads the Worker name from wrangler.jsonc.
+        env:
+          TOKEN: ${{ github.token }}
+          REF: ${{ github.event.pull_request.head.sha }}
+        run: |
+          git init -q --object-format=sha256 .
+          git remote add origin "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY"
+          auth="AUTHORIZATION: basic $(printf 'x-access-token:%s' "$TOKEN" | base64 -w0)"
+          git -c http.extraheader="$auth" fetch -q --no-tags --depth=1 origin "$REF"
+          git checkout -q --detach FETCH_HEAD
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .node-version
+          cache: npm
+      - run: npm ci
+      - name: Delete the preview
+        env:
+          NAME: pr-${{ github.event.pull_request.number }}
+        run: npx wrangler preview delete --name "$NAME" --skip-confirmation || true
