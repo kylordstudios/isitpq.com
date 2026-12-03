@@ -1,0 +1,12 @@
+---
+import type { Answer } from "../lib/verdict.ts";
+
+interface Props {
+  answer: Answer;
+}
+const { answer } = Astro.props;
+---
+
+<span class={`badge badge-${answer.key}`}>
+  <span aria-hidden="true">{answer.icon}</span> {answer.label}
+</span>

@@ -1,0 +1,135 @@
+---
+import type { GetStaticPaths } from "astro";
+import Base from "../layouts/Base.astro";
+import Badge from "../components/Badge.astro";
+import AspectDetails from "../components/AspectDetails.astro";
+import { getEntries } from "../lib/entries.ts";
+import { markdown } from "../lib/markdown.ts";
+import type { Entry } from "../lib/model.ts";
+import { ASPECT_LABELS, aspectSummary, headline, overall, summarySince } from "../lib/verdict.ts";
+import { REPO_URL, SITE_URL } from "../site.ts";
+
+export const getStaticPaths = (async () => {
+  const entries = await getEntries();
+  const bySlug = new Map(entries.map((e) => [e.slug, e]));
+  const pages = entries.map((entry) => ({
+    params: { slug: entry.slug },
+    props: {
+      entry,
+      dependsOn: (entry.data.depends_on ?? []).map((s) => bySlug.get(s)!),
+      usedBy: entries.filter((o) => o.data.depends_on?.includes(entry.slug)),
+      redirect: undefined,
+    },
+  }));
+  const aliases = entries.flatMap((entry) =>
+    (entry.data.aliases ?? []).map((alias) => ({
+      params: { slug: alias },
+      props: { entry, dependsOn: [], usedBy: [], redirect: `/${entry.slug}/` },
+    })),
+  );
+  return [...pages, ...aliases];
+}) satisfies GetStaticPaths;
+
+interface Props {
+  entry: Entry;
+  dependsOn: Entry[];
+  usedBy: Entry[];
+  redirect?: string;
+}
+const { entry, dependsOn, usedBy, redirect } = Astro.props;
+const d = entry.data;
+const summary = aspectSummary(d);
+const verdict = overall(d);
+const description = `Post-quantum status of ${d.name}: ${[...summary]
+  .map(([t, a]) => `${ASPECT_LABELS[t]}: ${a.label}`)
+  .join("; ")}.`;
+---
+
+{redirect ? (
+  <html lang="en">
+    <head>
+      <meta charset="utf-8" />
+      <title>Redirecting…</title>
+      <link rel="canonical" href={`${SITE_URL}${redirect}`} />
+      <meta http-equiv="refresh" content={`0; url=${redirect}`} />
+      <meta name="robots" content="noindex" />
+    </head>
+    <body>
+      <p>
+        Moved to <a href={redirect}>{redirect}</a>.
+      </p>
+    </body>
+  </html>
+) : (
+  <Base title={`Is ${d.name} post-quantum? – isitpq.com`} description={description}>
+    <link slot="head" rel="alternate" type="application/json" href={`/api/${entry.slug}.json`} />
+    <article class="entry">
+      <p class="kind">
+        {d.kind}
+        {d.vendor && ` · ${d.vendor}`} · <a href={d.homepage}>{d.homepage}</a>
+      </p>
+      <h1>Is {d.name} post-quantum?</h1>
+      <p class={`verdict verdict-${verdict.key}`}>
+        <span aria-hidden="true">{verdict.icon}</span> {headline(d)}
+      </p>
+      <ul class="aspect-summary">
+        {[...summary].map(([t, a]) => {
+          const since = summarySince(d, t);
+          return (
+            <li>
+              <span class="aspect-name">{ASPECT_LABELS[t]}</span> <Badge answer={a} />
+              {since && (a.key === "yes" || a.key === "opt-in") && (
+                <span class="muted"> since {since}</span>
+              )}
+            </li>
+          );
+        })}
+      </ul>
+      {d.summary && <div class="summary" set:html={markdown(d.summary)} />}
+      {dependsOn.length > 0 && (
+        <p class="depends">
+          PQ support also depends on:{" "}
+          {dependsOn.map((dep, i) => (
+            <>
+              {i > 0 && ", "}
+              <a href={`/${dep.slug}/`}>{dep.data.name}</a>
+            </>
+          ))}
+          .
+        </p>
+      )}
+
+      {d.components.map((c) => (
+        <section class="component" id={c.id}>
+          <h2>
+            <a class="anchor" href={`#${c.id}`}>
+              {c.name}
+            </a>
+          </h2>
+          {c.description && <div class="component-desc" set:html={markdown(c.description)} />}
+          {c.aspects.map((a) => (
+            <AspectDetails aspect={a} componentId={c.id} />
+          ))}
+        </section>
+      ))}
+
+      {usedBy.length > 0 && (
+        <p class="depends">
+          Entries that build on {d.name}:{" "}
+          {usedBy.map((u, i) => (
+            <>
+              {i > 0 && ", "}
+              <a href={`/${u.slug}/`}>{u.data.name}</a>
+            </>
+          ))}
+          .
+        </p>
+      )}
+      <p class="meta muted">
+        Last verified {d.last_verified}. Something wrong or outdated?{" "}
+        <a href={`${REPO_URL}/edit/main/${entry.file}`}>Edit this entry on GitHub</a> ·{" "}
+        <a href={`/api/${entry.slug}.json`}>JSON</a>
+      </p>
+    </article>
+  </Base>
+)}

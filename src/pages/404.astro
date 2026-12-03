@@ -1,0 +1,12 @@
+---
+import Base from "../layouts/Base.astro";
+import { REPO_URL } from "../site.ts";
+---
+
+<Base title="Not found – isitpq.com">
+  <h1>We don't know about that one yet</h1>
+  <p>
+    There is no entry at this address. Check the <a href="/">list of all entries</a>, or{" "}
+    <a href={`${REPO_URL}/blob/main/CONTRIBUTING.md`}>add it with a pull request</a>.
+  </p>
+</Base>

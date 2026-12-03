@@ -11,7 +11,11 @@
       "const": 1,
       "description": "Version of this file format. Old versions stay valid; the build migrates them."
     },
-    "name": { "type": "string", "minLength": 1, "description": "Display name, e.g. 'Google Chrome'." },
+    "name": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Display name, e.g. 'Google Chrome'."
+    },
     "kind": {
       "enum": [
         "application",
@@ -150,12 +154,15 @@
           "if": { "properties": { "status": { "enum": ["supported", "partial"] } } },
           "then": {
             "required": ["default", "sources"],
-            "properties": { "sources": { "minItems": 1 } }
+            "properties": { "sources": { "type": "array", "minItems": 1 } }
           }
         },
         {
           "if": { "properties": { "status": { "const": "planned" } } },
-          "then": { "required": ["sources"], "properties": { "sources": { "minItems": 1 } } }
+          "then": {
+            "required": ["sources"],
+            "properties": { "sources": { "type": "array", "minItems": 1 } }
+          }
         }
       ]
     }

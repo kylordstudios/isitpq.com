@@ -1,0 +1,86 @@
+---
+import Base from "../layouts/Base.astro";
+import Badge from "../components/Badge.astro";
+import { getEntries } from "../lib/entries.ts";
+import { aspectSummary } from "../lib/verdict.ts";
+import { REPO_URL } from "../site.ts";
+
+const entries = (await getEntries()).map((e) => ({
+  ...e,
+  summary: aspectSummary(e.data),
+  search: [e.slug, e.data.name, e.data.kind, e.data.vendor ?? "", ...(e.data.aliases ?? [])]
+    .join(" ")
+    .toLowerCase(),
+}));
+---
+
+<Base>
+  <section class="hero">
+    <h1>Is it post-quantum?</h1>
+    <p>
+      Which products, libraries and services protect you against quantum attackers, and since which
+      version. Each entry separates <strong>key exchange</strong> (protects today's traffic against
+      harvest-now-decrypt-later) from <strong>authentication</strong> and signatures.
+    </p>
+    <label class="search">
+      <span class="visually-hidden">Filter entries</span>
+      <input
+        id="filter"
+        type="search"
+        placeholder="Filter, e.g. openssl, browser, service…"
+        autocomplete="off"
+      />
+    </label>
+  </section>
+  <table class="registry" id="registry">
+    <thead>
+      <tr>
+        <th scope="col">Name</th>
+        <th scope="col">Kind</th>
+        <th scope="col">Key exchange</th>
+        <th scope="col">Authentication</th>
+        <th scope="col">Verified</th>
+      </tr>
+    </thead>
+    <tbody>
+      {entries.map((e) => {
+        const kx = e.summary.get("key-exchange");
+        const auth = e.summary.get("authentication");
+        return (
+          <tr data-search={e.search}>
+            <th scope="row">
+              <a href={`/${e.slug}/`}>{e.data.name}</a>
+            </th>
+            <td>{e.data.kind}</td>
+            <td>{kx ? <Badge answer={kx} /> : <span class="muted">–</span>}</td>
+            <td>{auth ? <Badge answer={auth} /> : <span class="muted">–</span>}</td>
+            <td class="muted">{e.data.last_verified}</td>
+          </tr>
+        );
+      })}
+    </tbody>
+  </table>
+  <p id="no-results" class="muted" hidden>
+    No entries match. <a href={`${REPO_URL}/blob/main/CONTRIBUTING.md`}>Add one?</a>
+  </p>
+  <p class="muted">
+    Machine-readable: <a href="/api/index.json">/api/index.json</a>, and{" "}
+    <code>/api/&lt;name&gt;.json</code> per entry.
+  </p>
+</Base>
+
+<script>
+  const input = document.getElementById("filter") as HTMLInputElement;
+  const rows = [...document.querySelectorAll<HTMLTableRowElement>("#registry tbody tr")];
+  const none = document.getElementById("no-results")!;
+  input.addEventListener("input", () => {
+    const terms = input.value.toLowerCase().split(/\s+/).filter(Boolean);
+    let shown = 0;
+    for (const row of rows) {
+      const match = terms.every((t) => row.dataset.search!.includes(t));
+      row.hidden = !match;
+      if (match) shown++;
+    }
+    none.hidden = shown > 0;
+  });
+</script>

@@ -1,0 +1,47 @@
+---
+import "../styles/global.css";
+import { REPO_URL } from "../site.ts";
+
+interface Props {
+  title?: string;
+  description?: string;
+}
+const {
+  title = "Is it post-quantum?",
+  description = "A community registry of post-quantum cryptography support in software, services and protocols.",
+} = Astro.props;
+const buildDate = new Date().toISOString().slice(0, 10);
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{title}</title>
+    <meta name="description" content={description} />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="sitemap" href="/sitemap-index.xml" />
+    <slot name="head" />
+  </head>
+  <body>
+    <header class="site-header">
+      <a class="brand" href="/">
+        is<span>it</span>pq<span>.com</span>
+      </a>
+      <nav>
+        <a href="/">All entries</a>
+        <a href={`${REPO_URL}/blob/main/CONTRIBUTING.md`}>Contribute</a>
+      </nav>
+    </header>
+    <main>
+      <slot />
+    </main>
+    <footer class="site-footer">
+      <p>
+        Data is community-maintained in <a href={REPO_URL}>YAML files on GitHub</a>. Corrections
+        welcome via pull request. Built {buildDate}.
+      </p>
+    </footer>
+  </body>
+</html>

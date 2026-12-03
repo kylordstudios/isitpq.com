@@ -1,0 +1,168 @@
+import { mkdtempSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import path from "node:path";
+import { describe, expect, it } from "vitest";
+import { migrate, MigrationError, type Doc } from "../src/lib/migrations.ts";
+import { loadAll, loadEntry, ValidationError } from "../src/lib/registry.ts";
+import * as v from "../src/lib/verdict.ts";
+
+const MINIMAL = (aspects: string) => `schema_version: 1
+name: Example
+kind: library
+homepage: https://example.org/
+last_verified: "2026-01-01"
+components:
+  - id: tls
+    name: TLS
+    aspects:
+${aspects
+  .trim()
+  .split("\n")
+  .map((l) => `      ${l}`)
+  .join("\n")}
+`;
+
+function tmp(): string {
+  return mkdtempSync(path.join(process.env.TMPDIR ?? tmpdir(), "isitpq-"));
+}
+
+function writeEntry(dir: string, aspects: string, name = "example.yaml", extra = ""): string {
+  const file = path.join(dir, name);
+  writeFileSync(file, MINIMAL(aspects) + extra);
+  return file;
+}
+
+function errorsOf(fn: () => unknown): string {
+  try {
+    fn();
+  } catch (e) {
+    if (e instanceof ValidationError) return e.problems.join("\n");
+    throw e;
+  }
+  throw new Error("expected a ValidationError");
+}
+
+describe("repository data", () => {
+  it("is valid and contains the seed entries", () => {
+    const entries = loadAll();
+    for (const slug of [
+      "googlechrome",
+      "openssl",
+      "openssh",
+      "curl",
+      "rustls",
+      "golang",
+      "github.com",
+    ]) {
+      expect(entries.has(slug)).toBe(true);
+    }
+  });
+});
+
+describe("validation", () => {
+  it("accepts a minimal entry", () => {
+    const e = loadEntry(writeEntry(tmp(), "- type: key-exchange\n  status: none"));
+    expect(e.slug).toBe("example");
+    expect(v.overall(e.data)).toBe(v.NO);
+  });
+
+  it.each([
+    [
+      "supported without default",
+      "- type: key-exchange\n  status: supported",
+      "required property 'default'",
+    ],
+    [
+      "unquoted version",
+      "- type: key-exchange\n  status: none\n  since: 3.5",
+      "/since: must be string",
+    ],
+    [
+      "unknown aspect type",
+      "- type: quantum-vibes\n  status: none",
+      "must be equal to one of the allowed values",
+    ],
+    ["status: yes", "- type: key-exchange\n  status: yes", "/status: must be equal to one of"],
+    [
+      "duplicate aspect type",
+      "- type: key-exchange\n  status: none\n- type: key-exchange\n  status: none",
+      "duplicate type 'key-exchange'",
+    ],
+    [
+      "duplicate YAML key",
+      "- type: key-exchange\n  status: none\n  status: unknown",
+      "Map keys must be unique",
+    ],
+  ])("rejects %s", (_name, aspects, message) => {
+    expect(errorsOf(() => loadEntry(writeEntry(tmp(), aspects)))).toContain(message);
+  });
+
+  it("reports line numbers", () => {
+    const msg = errorsOf(() => loadEntry(writeEntry(tmp(), "- type: key-exchange\n  status: yes")));
+    expect(msg).toMatch(/: line 11, \/components\/0\/aspects\/0\/status/);
+  });
+
+  it("rejects bad slugs and unknown schema versions", () => {
+    const dir = tmp();
+    expect(
+      errorsOf(() =>
+        loadEntry(writeEntry(dir, "- type: key-exchange\n  status: none", "Bad_Name.yaml")),
+      ),
+    ).toContain("not a valid slug");
+    const future = path.join(dir, "future.yaml");
+    writeFileSync(future, "schema_version: 99\n");
+    expect(errorsOf(() => loadEntry(future))).toContain("schema_version must be one of");
+  });
+
+  it("checks aliases and depends_on across entries", () => {
+    const dir = tmp();
+    writeEntry(dir, "- type: key-exchange\n  status: none", "a.yaml");
+    writeEntry(
+      dir,
+      "- type: key-exchange\n  status: none",
+      "bb.yaml",
+      "aliases: [a]\ndepends_on: [missing]\n",
+    );
+    const msg = errorsOf(() => loadAll(dir));
+    expect(msg).toContain("alias 'a' already used by 'a'");
+    expect(msg).toContain("depends_on 'missing' is not an entry");
+  });
+});
+
+describe("migrations", () => {
+  it("chains steps up to the latest version", () => {
+    const steps = {
+      1: ({ old, ...rest }: Doc) => ({ ...rest, renamed: old }) as Doc,
+      2: (d: Doc) => ({ ...d, added: true }),
+    };
+    expect(migrate({ schema_version: 1, old: "x" }, steps, 3)).toEqual({
+      schema_version: 3,
+      renamed: "x",
+      added: true,
+    });
+    expect(() => migrate({ schema_version: 1, old: "x" }, { 1: steps[1] }, 3)).toThrow(
+      MigrationError,
+    );
+  });
+
+  it("leaves latest-version documents unchanged", () => {
+    expect(migrate({ schema_version: 1, name: "x" })).toEqual({ schema_version: 1, name: "x" });
+  });
+});
+
+describe("verdicts", () => {
+  it("combines answers", () => {
+    expect(v.combine([v.YES, v.YES, v.NOT_APPLICABLE])).toBe(v.YES);
+    expect(v.combine([v.YES, v.NO])).toBe(v.PARTIAL);
+    expect(v.combine([v.YES, v.UNKNOWN])).toBe(v.PARTIAL);
+    expect(v.combine([v.OPT_IN, v.OPT_IN])).toBe(v.OPT_IN);
+    expect(v.combine([v.NO, v.PLANNED])).toBe(v.PLANNED);
+    expect(v.combine([v.UNKNOWN, v.NOT_APPLICABLE])).toBe(v.UNKNOWN);
+  });
+
+  it("writes headlines", () => {
+    const e = loadAll().get("googlechrome")!;
+    expect(v.headline(e.data)).toBe("Yes, for key exchange");
+    expect(v.summarySince(e.data, "key-exchange")).toBe("124");
+  });
+});

@@ -1,0 +1,78 @@
+---
+import Badge from "./Badge.astro";
+import { markdown, markdownInline } from "../lib/markdown.ts";
+import type { Aspect } from "../lib/model.ts";
+import { ASPECT_LABELS, aspectAnswer } from "../lib/verdict.ts";
+
+interface Props {
+  aspect: Aspect;
+  componentId: string;
+}
+const { aspect: a, componentId } = Astro.props;
+const since = a.since ? (a.since_date ? `${a.since} (${a.since_date})` : a.since) : a.since_date;
+const showDefault = a.default !== undefined && (a.status === "supported" || a.status === "partial");
+---
+
+<div class="aspect" id={`${componentId}-${a.type}`}>
+  <h3>
+    {ASPECT_LABELS[a.type]} <Badge answer={aspectAnswer(a)} />
+  </h3>
+  <dl>
+    {since && (
+      <>
+        <dt>Since</dt>
+        <dd>{since}</dd>
+      </>
+    )}
+    {a.algorithms && (
+      <>
+        <dt>Algorithms</dt>
+        <dd>
+          {a.algorithms.map((alg, i) => (
+            <>
+              {i > 0 && ", "}
+              <code>{alg}</code>
+            </>
+          ))}
+        </dd>
+      </>
+    )}
+    {showDefault && (
+      <>
+        <dt>On by default</dt>
+        <dd>{a.default ? "Yes" : "No, needs configuration"}</dd>
+      </>
+    )}
+    {a.conditions && (
+      <>
+        <dt>Conditions</dt>
+        <dd set:html={markdownInline(a.conditions)} />
+      </>
+    )}
+  </dl>
+  {a.notes && <div class="notes" set:html={markdown(a.notes)} />}
+  {a.history && (
+    <details class="history">
+      <summary>History</summary>
+      <ol>
+        {a.history.map((h) => (
+          <li>
+            <strong>{[h.version, h.date].filter(Boolean).join(" · ")}</strong>:{" "}
+            <Fragment set:html={markdownInline(h.note)} />
+          </li>
+        ))}
+      </ol>
+    </details>
+  )}
+  {a.sources && (
+    <p class="sources">
+      Sources:{" "}
+      {a.sources.map((s, i) => (
+        <>
+          {i > 0 && " · "}
+          <a href={s.url}>{s.title ?? s.url}</a>
+        </>
+      ))}
+    </p>
+  )}
+</div>
