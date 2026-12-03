@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}Is it post-quantum?{% endblock %}</title>
+  <meta name="description" content="{% block description %}A community registry of post-quantum cryptography support in software, services and protocols.{% endblock %}">
+  <link rel="stylesheet" href="/static/style.css">
+  <link rel="icon" href="/static/favicon.svg" type="image/svg+xml">
+  {% block head %}{% endblock %}
+</head>
+<body>
+  <header class="site-header">
+    <a class="brand" href="/">is<span>it</span>pq<span>.com</span></a>
+    <nav><a href="/">All entries</a> <a href="{{ repo_url }}/blob/main/CONTRIBUTING.md">Contribute</a></nav>
+  </header>
+  <main>
+  {% block main %}{% endblock %}
+  </main>
+  <footer class="site-footer">
+    <p>Data is community-maintained in <a href="{{ repo_url }}">YAML files on GitHub</a>. Corrections welcome via pull request. Built {{ build_date }}.</p>
+  </footer>
+</body>
+</html>

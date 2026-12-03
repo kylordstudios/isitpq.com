@@ -1,0 +1,3 @@
+{% macro badge(answer, prefix="") -%}
+<span class="badge badge-{{ answer.key }}"><span aria-hidden="true">{{ answer.icon }}</span> {{ prefix }}{{ answer.label }}</span>
+{%- endmacro %}
