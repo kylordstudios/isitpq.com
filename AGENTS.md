@@ -32,6 +32,9 @@ or `data/`. Run the Go checks for changes in `tools/pqprobe/`.
 
 ## Data rules
 
+To add or update an entry, follow `.claude/skills/adding-registry-entries/SKILL.md`: it
+lists what to check per entry point and how to fill in each field.
+
 - **Sources.** Cite primary sources: release notes, changelogs, vendor documentation,
   standards. Never fill in a version, date or algorithm from memory or from a search
   summary. If a source does not confirm a claim, use `status: unknown` or leave the field
