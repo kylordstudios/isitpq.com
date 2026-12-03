@@ -76,5 +76,25 @@ trusting a TLS result.
 
 ## Writing
 
-Site text, notes and docs: short declarative sentences, plain verbs, US English, no
-hedging or filler. Commit messages explain why, in the same style.
+Applies to everything a person reads: entry summaries, notes, conditions, history events,
+site text, docs, PR descriptions and commit messages. Readers are people deciding whether
+they are protected, not cryptographers or distro maintainers.
+
+- **Short and to the point.** One idea per sentence. Lead with the answer, then the
+  condition. Cut anything the fields already say.
+- **Active voice, plain verbs.** "Ubuntu builds GnuTLS without leancrypto", not "GnuTLS is
+  built without leancrypto support". Use verbs like use, ship, offer, support, sign, need,
+  enable, replace. Not "leverages", "provides support for", "is utilized".
+- **No jargon.** Say what it means for the reader. "The versions you get today with all
+  updates installed", not "the versions in the update pockets". Name an algorithm or
+  option only where a reader needs it to act or check, and put it in backticks.
+- **One term per concept.** Confidentiality and authentication. "Post-quantum" for
+  algorithms and support; "quantum-safe" only for the rule that symmetric cryptography
+  counts. Not "PQC-ready" or "quantum-resistant". Write "post-quantum" in prose; "PQ" only
+  in tables, badges and code.
+- **No hedging or filler.** No "arguably", "essentially", "it seems", "note that",
+  "clearly". If a claim is uncertain, the status is `unknown`; don't soften the prose.
+- **No em-dashes, no semicolon chains.** Split into sentences.
+- **US English.** Dates as YYYY-MM-DD.
+- **Commit messages** say what changed and why, in the same style. PR descriptions follow
+  `CONTRIBUTING.md`.
