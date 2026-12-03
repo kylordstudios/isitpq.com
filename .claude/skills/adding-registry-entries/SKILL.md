@@ -35,6 +35,39 @@ Field reference: `CONTRIBUTING.md`. Enter the dev shell first (`nix-shell`).
 
 Add every component that exists. If you found nothing for it, use `status: unknown`.
 
+## Products with their own protocols: find the crypto spec
+
+Messengers, password managers, VPN apps, video calls, cloud KMS and backup services run
+their own protocols on top of (or instead of) TLS. Probing the website says little. Find
+the vendor's cryptography specification first, e.g.:
+
+- WhatsApp: "WhatsApp Encryption Overview" technical white paper
+- Signal: protocol specifications at signal.org/docs (X3DH, PQXDH, Double Ratchet, SPQR)
+- iMessage, iCloud: Apple Platform Security Guide; Apple security research blog (PQ3)
+- Password managers, VPNs, video calls: "security white paper", "security design",
+  "encryption overview", audit reports
+
+Search: `<product> encryption white paper`, `<product> security whitepaper pdf`,
+`<product> cryptography specification`.
+
+Go through the spec layer by layer. Each layer that uses public keys is a component:
+
+| Layer | Look for |
+| --- | --- |
+| Client to server transport (often Noise or a custom TLS) | Key agreement, server key or certificate |
+| Session setup for end-to-end encryption | X3DH vs PQXDH or another KEM, identity key signatures |
+| Ongoing messaging (ratchet) | Whether PQ is mixed into the ratchet, or only into session setup |
+| Group messaging | Sender keys, group key distribution |
+| Calls and media | SRTP key agreement, media key distribution |
+| Multi-device and account linking | How devices are added and signed |
+| Backups | How backup keys are protected (HSM, password, RSA wrap) |
+| Key verification and key transparency | Signature algorithms in the log or safety numbers |
+
+Record the spec version or date. Find the client version or rollout date where each change
+shipped (release notes, engineering blog); the spec alone often does not say. If the spec
+predates a PQ announcement, the spec is outdated for that layer: use the announcement and
+mark what is unconfirmed.
+
 ## Versioned software: what to check
 
 | Question | Where |
@@ -83,6 +116,8 @@ cd tools/pqprobe && go run . https://example.com https://api.example.com ssh://g
 ## Mistakes to avoid
 
 - Checking only the homepage. APIs, SSH, tokens and webhooks often differ.
+- Judging an end-to-end encrypted product by its TLS. Read its crypto spec.
+- Calling a messenger PQ because session setup is. Check the ratchet, groups, calls and backups.
 - Versions or dates from memory or search snippets. Open the source.
 - Recording "supports ML-KEM" as on by default.
 - `none` without evidence. No evidence is `unknown`.
