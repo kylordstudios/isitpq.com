@@ -59,17 +59,17 @@ const showDefault = a.default !== undefined && (a.status === "supported" || a.st
     </p>
   )}
   {a.history && (
-    <details class="history">
-      <summary>History</summary>
-      <ol>
-        {a.history.map((h) => (
-          <li>
-            <strong>{[h.version, h.date].filter(Boolean).join(" · ")}</strong>:{" "}
-            <Fragment set:html={markdownInline(h.note)} />
-          </li>
-        ))}
-      </ol>
-    </details>
+    <ol class="timeline" aria-label="Version history">
+      {a.history.map((h) => (
+        <li>
+          <span class="timeline-when">
+            {h.version && <span class="timeline-version">{h.version}</span>}
+            {h.date && <span class="muted">{h.date}</span>}
+          </span>
+          <span set:html={markdownInline(h.note)} />
+        </li>
+      ))}
+    </ol>
   )}
   {a.sources && (
     <p class="sources">

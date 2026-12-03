@@ -401,3 +401,118 @@ main {
   gap: 0.6rem 1rem;
   margin-top: 0.9rem !important;
 }
+
+/* Versions, front and center */
+.versions {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr));
+  gap: 0.75rem;
+  margin: 0 0 1rem;
+}
+.version-card {
+  padding: 0.8rem 1rem;
+  border-radius: 0.75rem;
+  border: 1px solid var(--border);
+  background: var(--surface);
+}
+.version-card-head {
+  margin: 0 0 0.35rem;
+}
+.version-line {
+  margin: 0.2rem 0;
+  line-height: 1.35;
+}
+.version-component {
+  display: block;
+  font-size: 0.85rem;
+  color: var(--muted);
+}
+.version-label {
+  color: var(--muted);
+}
+.version-big {
+  font-size: 1.45rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.version-none {
+  margin: 0.2rem 0;
+  font-size: 1.1rem;
+  font-weight: 600;
+  color: var(--muted);
+}
+.version-check {
+  margin: 0 0 1rem;
+  padding: 0.75rem 1rem;
+  border-radius: 0.75rem;
+  background: var(--surface);
+  border: 1px solid var(--border);
+}
+.version-check label {
+  display: block;
+  font-weight: 600;
+  margin-bottom: 0.4rem;
+}
+.version-check input {
+  width: min(100%, 14rem);
+  padding: 0.45rem 0.7rem;
+  font: inherit;
+  font-variant-numeric: tabular-nums;
+  color: var(--fg);
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 0.45rem;
+}
+.version-check ul {
+  list-style: none;
+  padding: 0;
+  margin: 0.5rem 0 0;
+}
+.version-check li {
+  margin: 0.25rem 0;
+}
+.since {
+  font-size: 0.85rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: var(--fg);
+}
+.timeline {
+  list-style: none;
+  margin: 0.5rem 0;
+  padding: 0 0 0 0.9rem;
+  border-left: 2px solid var(--border);
+}
+.timeline li {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(6.5rem, max-content) 1fr;
+  gap: 0.75rem;
+  padding: 0.2rem 0;
+}
+.timeline li::before {
+  content: "";
+  position: absolute;
+  left: -1.25rem;
+  top: 0.65rem;
+  width: 0.55rem;
+  height: 0.55rem;
+  border-radius: 50%;
+  background: var(--accent);
+}
+.timeline-when {
+  display: flex;
+  flex-direction: column;
+  font-size: 0.85rem;
+}
+.timeline-version {
+  font-weight: 700;
+  font-size: 1rem;
+  font-variant-numeric: tabular-nums;
+}
+@media (max-width: 40rem) {
+  .timeline li {
+    grid-template-columns: 1fr;
+    gap: 0;
+  }
+}

@@ -103,3 +103,57 @@ export function summarySince(entry: EntryData, type: AspectType): string | undef
   const found = entry.components.flatMap((c) => c.aspects).filter((a) => a.type === type);
   return found.length === 1 ? (found[0].since ?? found[0].since_date) : undefined;
 }
+
+export interface VersionMilestone {
+  /** Component name, when the entry has more than one component. */
+  component?: string;
+  aspect: AspectType;
+  answer: Answer;
+  /** A product version such as "9.0", if known. */
+  version?: string;
+  /** A date such as "2025-09-17", if known. */
+  date?: string;
+}
+
+/** Every aspect that records when its current status started, in display order. */
+export function milestones(entry: EntryData): VersionMilestone[] {
+  const multi = entry.components.length > 1;
+  return ASPECT_ORDER.flatMap((type) =>
+    entry.components.flatMap((c) =>
+      c.aspects
+        .filter((a) => a.type === type && (a.since || a.since_date))
+        .map((a) => ({
+          component: multi ? c.name : undefined,
+          aspect: type,
+          answer: aspectAnswer(a),
+          version: a.since,
+          date: a.since_date,
+        })),
+    ),
+  );
+}
+
+/**
+ * Compare version strings such as "9.0", "10.6p2", "0.23.27" or "go1.24".
+ * Numeric runs compare as numbers, letter runs as text; a prefix sorts first.
+ */
+export function compareVersions(a: string, b: string): number {
+  const parts = (v: string) => v.replace(/^[^0-9]*/, "").match(/\d+|[a-z]+/gi) ?? [];
+  const pa = parts(a);
+  const pb = parts(b);
+  for (let i = 0; i < Math.max(pa.length, pb.length); i++) {
+    if (pa[i] === undefined) return -1;
+    if (pb[i] === undefined) return 1;
+    const na = /^\d+$/.test(pa[i]);
+    const nb = /^\d+$/.test(pb[i]);
+    if (na && nb) {
+      const d = Number(pa[i]) - Number(pb[i]);
+      if (d) return Math.sign(d);
+    } else if (pa[i] !== pb[i]) {
+      // A number sorts after letters: "10.6" + "p2" is a patch release of 10.6.
+      if (na !== nb) return na ? 1 : -1;
+      return pa[i] < pb[i] ? -1 : 1;
+    }
+  }
+  return 0;
+}

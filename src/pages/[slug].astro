@@ -1,12 +1,12 @@
 ---
 import type { GetStaticPaths } from "astro";
 import Base from "../layouts/Base.astro";
-import Badge from "../components/Badge.astro";
 import AspectDetails from "../components/AspectDetails.astro";
+import VersionPanel from "../components/VersionPanel.astro";
 import { getEntries } from "../lib/entries.ts";
 import { markdown } from "../lib/markdown.ts";
 import type { Entry } from "../lib/model.ts";
-import { ASPECT_LABELS, aspectSummary, headline, overall, summarySince } from "../lib/verdict.ts";
+import { ASPECT_LABELS, aspectSummary, headline, overall } from "../lib/verdict.ts";
 import ContributeBox from "../components/ContributeBox.astro";
 import { daysSince, editUrl, issueUrl, STALE_AFTER_DAYS } from "../lib/contribute.ts";
 
@@ -51,6 +51,7 @@ const description = `Post-quantum status of ${d.name}: ${[...summary]
     <p class={`verdict verdict-${verdict.key}`}>
       <span aria-hidden="true">{verdict.icon}</span> {headline(d)}
     </p>
+    <VersionPanel data={d} />
     <div class={`edit-bar${stale ? " edit-bar-stale" : ""}`}>
       <span>
         {stale ? <strong>Possibly outdated:</strong> : "Community-maintained."} Last verified{" "}
@@ -63,19 +64,6 @@ const description = `Post-quantum status of ${d.name}: ${[...summary]
         Report a problem
       </a>
     </div>
-    <ul class="aspect-summary">
-      {[...summary].map(([t, a]) => {
-        const since = summarySince(d, t);
-        return (
-          <li>
-            <span class="aspect-name">{ASPECT_LABELS[t]}</span> <Badge answer={a} />
-            {since && (a.key === "yes" || a.key === "opt-in") && (
-              <span class="muted"> since {since}</span>
-            )}
-          </li>
-        );
-      })}
-    </ul>
     {d.summary && <div class="summary" set:html={markdown(d.summary)} />}
     {dependsOn.length > 0 && (
       <p class="depends">

@@ -168,3 +168,24 @@ describe("verdicts", () => {
     expect(v.summarySince(e.data, "confidentiality")).toBe("124");
   });
 });
+
+describe("versions", () => {
+  it("compares version strings", () => {
+    const lt = (a: string, b: string) => expect(v.compareVersions(a, b)).toBe(-1);
+    lt("9.9", "10.0");
+    lt("0.23.22", "0.23.27");
+    lt("10.6", "10.6p2");
+    lt("go1.23.4", "1.24");
+    lt("123", "124");
+    expect(v.compareVersions("3.5.0", "3.5.0")).toBe(0);
+    expect(v.compareVersions("v1.27.4", "1.27")).toBe(1);
+  });
+
+  it("lists milestones with versions", () => {
+    const e = loadAll().get("openssh")!;
+    expect(v.milestones(e.data).map((m) => [m.aspect, m.version])).toEqual([
+      ["confidentiality", "9.0"],
+      ["authentication", "10.6"],
+    ]);
+  });
+});

@@ -1,0 +1,114 @@
+---
+import Badge from "./Badge.astro";
+import type { AspectType, EntryData } from "../lib/model.ts";
+import { ASPECT_LABELS, aspectSummary, milestones } from "../lib/verdict.ts";
+
+interface Props {
+  data: EntryData;
+}
+const { data: d } = Astro.props;
+const summary = aspectSummary(d);
+const steps = milestones(d);
+const product = d.name;
+
+const emptyText: Record<string, string> = {
+  no: "Not post-quantum in any version",
+  unknown: "Not researched yet",
+  planned: "Announced, no release yet",
+  "n-a": "Does not apply",
+};
+// Version checker input: only aspects with a product version can be checked.
+const checkable = steps.filter((s) => s.version);
+const examples = checkable.map((s) => s.version!);
+---
+
+<section class="versions" aria-label="Versions">
+  {[...summary].map(([type, answer]) => {
+    const mine = steps.filter((s) => s.aspect === (type as AspectType));
+    return (
+      <div class={`version-card version-card-${answer.key}`}>
+        <p class="version-card-head">
+          <span class="aspect-name">{ASPECT_LABELS[type]}</span> <Badge answer={answer} />
+        </p>
+        {mine.length === 0 && <p class="version-none">{emptyText[answer.key] ?? ""}</p>}
+        {mine.map((s) => (
+          <p class="version-line">
+            {s.component && <span class="version-component">{s.component}</span>}
+            {s.version ? (
+              <>
+                <span class="version-label">since</span>{" "}
+                <span class="version-big">
+                  {product} {s.version}
+                </span>
+                {s.date && <span class="muted"> ({s.date})</span>}
+              </>
+            ) : (
+              <>
+                <span class="version-label">since</span> <span class="version-big">{s.date}</span>
+              </>
+            )}
+          </p>
+        ))}
+      </div>
+    );
+  })}
+</section>
+
+{checkable.length > 0 && (
+  <form class="version-check" id="version-check" onsubmit="return false">
+    <label for="version-input">Which version of {product} do you run?</label>
+    <input
+      id="version-input"
+      type="text"
+      inputmode="decimal"
+      autocomplete="off"
+      placeholder={`e.g. ${examples[0]}`}
+    />
+    <ul id="version-result" aria-live="polite" />
+    <script
+      type="application/json"
+      id="version-data"
+      set:html={JSON.stringify(
+        checkable.map((s) => ({
+          label: `${s.component ? `${s.component}: ` : ""}${ASPECT_LABELS[s.aspect]}`,
+          since: s.version,
+          answer: s.answer,
+        })),
+      )}
+    />
+  </form>
+)}
+
+<script>
+  import { compareVersions } from "../lib/verdict.ts";
+
+  const form = document.getElementById("version-check");
+  if (form) {
+    const input = document.getElementById("version-input") as HTMLInputElement;
+    const out = document.getElementById("version-result")!;
+    const rows = JSON.parse(document.getElementById("version-data")!.textContent!) as {
+      label: string;
+      since: string;
+      answer: { key: string; label: string; icon: string };
+    }[];
+    const render = () => {
+      const v = input.value.trim();
+      out.replaceChildren();
+      if (!/\d/.test(v)) return;
+      for (const r of rows) {
+        const ok = compareVersions(v, r.since) >= 0;
+        const li = document.createElement("li");
+        const badge = document.createElement("span");
+        badge.className = `badge badge-${ok ? r.answer.key : "no"}`;
+        badge.textContent = ok ? `${r.answer.icon} ${r.answer.label}` : "✘ No";
+        li.append(
+          `${r.label}: `,
+          badge,
+          ok ? ` (since ${r.since})` : ` (needs ${r.since} or later; see the history below)`,
+        );
+        out.append(li);
+      }
+    };
+    input.addEventListener("input", render);
+  }
+</script>

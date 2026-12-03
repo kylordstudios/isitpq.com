@@ -2,13 +2,23 @@
 import Base from "../layouts/Base.astro";
 import Badge from "../components/Badge.astro";
 import { getEntries } from "../lib/entries.ts";
-import { aspectSummary } from "../lib/verdict.ts";
+import type { AspectType, EntryData } from "../lib/model.ts";
+import { aspectSummary, summarySince } from "../lib/verdict.ts";
 import ContributeBox from "../components/ContributeBox.astro";
 import { newEntryUrl } from "../lib/contribute.ts";
 
+// The version from which an answer holds, for products with one component and a version.
+const versionSince = (d: EntryData, t: AspectType) => {
+  const s = summarySince(d, t);
+  return s && !/^\d{4}-\d{2}/.test(s) ? s : undefined;
+};
 const entries = (await getEntries()).map((e) => ({
   ...e,
   summary: aspectSummary(e.data),
+  since: {
+    confidentiality: versionSince(e.data, "confidentiality"),
+    authentication: versionSince(e.data, "authentication"),
+  },
   search: [e.slug, e.data.name, e.data.kind, e.data.vendor ?? "", ...(e.data.aliases ?? [])]
     .join(" ")
     .toLowerCase(),
@@ -22,8 +32,7 @@ const entries = (await getEntries()).map((e) => ({
       Which products, libraries and services protect you against quantum attackers, and since which
       version. Each entry separates <strong>confidentiality</strong> (key exchange and encryption,
       which protect today's data against harvest-now-decrypt-later) from{" "}
-      <strong>authentication</strong>
-      (certificates, keys and signatures).
+      <strong>authentication</strong> (certificates, keys and signatures).
     </p>
     <p class="hero-actions">
       <a class="button button-primary" href={newEntryUrl()}>
@@ -63,8 +72,18 @@ const entries = (await getEntries()).map((e) => ({
               <a href={`/${e.slug}/`}>{e.data.name}</a>
             </th>
             <td>{e.data.kind}</td>
-            <td>{kx ? <Badge answer={kx} /> : <span class="muted">–</span>}</td>
-            <td>{auth ? <Badge answer={auth} /> : <span class="muted">–</span>}</td>
+            <td>
+              {kx ? <Badge answer={kx} /> : <span class="muted">–</span>}
+              {kx && e.since.confidentiality && (
+                <span class="since"> {e.since.confidentiality}+</span>
+              )}
+            </td>
+            <td>
+              {auth ? <Badge answer={auth} /> : <span class="muted">–</span>}
+              {auth && e.since.authentication && (
+                <span class="since"> {e.since.authentication}+</span>
+              )}
+            </td>
             <td class="muted">{e.data.last_verified}</td>
           </tr>
         );
