@@ -91,8 +91,11 @@ jobs:
           SHA: ${{ github.event.pull_request.head.sha }}
         run: |
           set -o pipefail
-          output="$(npx wrangler preview --name "$NAME" --message "${SHA:0:12}" --json)"
+          # With --json, wrangler also writes errors to stdout: print it either way.
+          status=0
+          output="$(npx wrangler preview --name "$NAME" --message "${SHA:0:12}" --json)" || status=$?
           printf '%s\n' "$output"
+          [ "$status" -eq 0 ] || exit "$status"
           echo "url=$(printf '%s' "$output" | jq -er '.preview.urls[0]')" >> "$GITHUB_OUTPUT"
       - name: Comment the preview URL on the pull request
         if: steps.config.outputs.ready == 'true' && github.event_name == 'pull_request'
