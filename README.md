@@ -38,20 +38,24 @@ npm run format
 
 ## Deployment
 
-Cloudflare Pages builds the site from this repository: production from `main`, and a
-preview URL for every other branch and for pull requests from branches in this repository.
-Pull requests from forks get no preview; GitHub Actions (`.github/workflows/ci.yml`)
-validates and builds them. One-time setup in the Cloudflare dashboard:
+GitHub Actions builds the site and uploads it to Cloudflare Pages
+(`.github/workflows/deploy.yml`). Cloudflare's own Git builds cannot clone this
+repository, because it uses SHA-256 object IDs.
 
-1. Workers & Pages → Create → Pages → Connect to Git, and pick this repository.
-2. Framework preset **Astro**: build command `npm run build`, output directory `dist`.
-   The build reads the Node.js version from `.node-version`.
-3. Add the environment variable `ASTRO_TELEMETRY_DISABLED=1`.
-4. Custom domains → add `isitpq.com`.
-5. Settings → Builds → Deploy hooks: create a hook for `main` and store its URL as the
-   GitHub repository secret `CF_PAGES_DEPLOY_HOOK`. `.github/workflows/rebuild.yml` calls
-   it every day, so end-of-life warnings and "possibly outdated" notices appear without a
-   new commit.
+- Pushes to `main` deploy to production. A daily run redeploys `main`, so end-of-life
+  warnings and "possibly outdated" notices stay current without a new commit.
+- Pull requests from branches in this repository get a preview deployment, with its URL
+  in a PR comment. Pull requests from forks get no preview; `ci.yml` still checks them.
+
+One-time setup:
+
+1. In the Cloudflare Pages project: Settings → Builds → Branch control, turn off automatic
+   deployments for production and preview branches. Remove any deploy hooks.
+2. Add the custom domain `isitpq.com` under Custom domains. You can remove the
+   `ASTRO_TELEMETRY_DISABLED` variable from the project: the workflow sets it.
+3. Create a Cloudflare API token with the permission Account → Cloudflare Pages → Edit.
+4. In GitHub: add the secrets `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID`, and the
+   repository variable `CLOUDFLARE_PAGES_PROJECT` with the Pages project's name.
 
 The build writes `dist/_redirects` (301s for entry aliases such as `/chrome`).
 `public/_headers` sets CORS on `/api/*` and `/schemas/*`. Test locally with

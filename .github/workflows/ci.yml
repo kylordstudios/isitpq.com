@@ -1,5 +1,4 @@
-# Validates data and code. Cloudflare Pages builds and deploys the site itself
-# (see README.md), including preview deployments for pull requests.
+# Validates data and code. deploy.yml builds and deploys the site.
 name: CI
 
 on:
