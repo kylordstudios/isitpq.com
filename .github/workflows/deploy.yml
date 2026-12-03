@@ -84,6 +84,12 @@ jobs:
           fi
           echo "name=$name" >> "$GITHUB_OUTPUT"
           echo "commit=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+      - name: Keep previews out of search engines
+        if: steps.config.outputs.ready == 'true' && steps.branch.outputs.name != 'main'
+        # Cloudflare marks *.pages.dev previews noindex, but not a custom domain that
+        # points at a preview (preview.isitpq.com).
+        run: |
+          printf '\n/*\n  X-Robots-Tag: noindex\n' >> dist/_headers
       - name: Deploy to Cloudflare Pages
         id: deploy
         if: steps.config.outputs.ready == 'true'
