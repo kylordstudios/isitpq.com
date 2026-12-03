@@ -10,6 +10,8 @@
     "html_handling": "auto-trailing-slash",
     "not_found_handling": "404-page",
   },
+  // Required for Worker Previews; the static site needs no preview-specific settings.
+  "previews": {},
   "routes": [
     { "pattern": "isitpq.com", "custom_domain": true },
     // Previews only: each pull request gets pr-<number>.preview.isitpq.com.
