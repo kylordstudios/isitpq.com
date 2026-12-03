@@ -87,6 +87,37 @@ shipped (release notes, engineering blog); the spec alone often does not say. If
 predates a PQ announcement, the spec is outdated for that layer: use the announcement and
 mark what is unconfirmed.
 
+## Operating systems and distributions
+
+What matters is what each release ships **today** (its updates and security pockets), not
+what it launched with. Release notes describe launch versions and can disagree with the
+archive; the archive wins.
+
+1. **Current package versions per supported release** from the archive itself:
+   - Ubuntu: Launchpad API, e.g.
+     `curl -s "https://api.launchpad.net/devel/ubuntu/+archive/primary?ws.op=getPublishedSources&source_name=openssl&exact_match=true&status=Published&distro_series=https://api.launchpad.net/devel/ubuntu/<series>"`
+     (take the Updates or Security pocket; series names from `https://api.launchpad.net/devel/ubuntu/series`).
+   - Debian: `https://sources.debian.org/api/src/<package>/`; Fedora: `https://src.fedoraproject.org`.
+   - Also check older releases' Release pocket to find the first release (`since`).
+2. **Distro patches and build options** that change upstream defaults. Read the packaging at
+   the shipped version: `debian/patches/series`, `debian/rules` (configure flags),
+   `debian/control` (build dependencies, e.g. GnuTLS has ML-KEM only with leancrypto), the
+   shipped config files (`openssl.cnf`, `ssh_config`). When git.launchpad.net refuses, fetch
+   the `.debian.tar.xz` via the Launchpad API (`sourceFileUrls`).
+3. **System-wide crypto policy** (Fedora/RHEL crypto-policies, Ubuntu crypto-config) and
+   whether a default install applies one.
+4. **Subsystems, one component each:** OpenSSL, GnuTLS, NSS, OpenSSH, libssh, the Go
+   toolchain, VPNs (OpenVPN, strongSwan/IPsec, WireGuard), GnuPG, package archive signatures,
+   other package formats (snaps, flatpaks), Secure Boot and kernel signing, FIPS variants.
+5. **Upstream defaults** from the shipped version's source when docs are silent: default
+   group or key exchange lists in the source at the release tag. Mirrors (GitLab, GitHub)
+   help when a project's own git web refuses bots.
+6. **Archive signatures** are measurable: download `dists/<series>/InRelease` and run
+   `gpg --list-packets` on its signature block (`algo 1` is RSA).
+7. **Record:** `via: {entry, version}` with the shipped upstream version, `since` as the first
+   release where the status holds, and `history` with one event per release that changed it,
+   including newer interim releases. Cite the archive's package page as a source.
+
 ## Versioned software: what to check
 
 | Question | Where |

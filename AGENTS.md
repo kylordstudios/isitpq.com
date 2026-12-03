@@ -49,6 +49,8 @@ as in `CONTRIBUTING.md`, "Pull request description".
   GitHub: website, API, git over HTTPS and SSH, Apps, OIDC tokens, webhooks, commit
   signatures). Look up how the service uses public-key authentication beyond TLS: signed
   tokens (JWT), app keys, SSH keys, signatures.
+- **Distributions.** Record what each release ships today, from the package archive, not
+  what it launched with. Check distro patches and build options against upstream defaults.
 - **Versions.** `since` is the first version in which the status holds; for
   `default: true` it is the first version where PQ is on by default. Quote versions
   (`"3.5.0"`). Earlier steps go in `history`, oldest first.
