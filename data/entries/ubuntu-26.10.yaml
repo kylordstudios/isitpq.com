@@ -1,0 +1,205 @@
+# yaml-language-server: $schema=../../schemas/entry.v1.schema.json
+schema_version: 1
+name: Ubuntu 26.10
+kind: operating-system
+vendor: Canonical
+homepage: https://ubuntu.com/
+part_of: ubuntu
+depends_on: [openssl, openssh, golang]
+summary: >-
+  Ubuntu 26.10 ("Stonking"), an interim release, uses hybrid ML-KEM key exchange by default
+  for TLS through OpenSSL 4.0, for SSH, in Go programs and in libssh. ML-DSA signatures are
+  available in OpenSSL and Go, and experimentally in OpenSSH. GnuTLS has no post-quantum
+  key exchange, and the package archive is signed with RSA. Versions are those you get today
+  with all updates installed.
+last_verified: "2026-12-03"
+components:
+  - id: tls-openssl
+    name: TLS with OpenSSL (libssl)
+    description: The system TLS library for most programs, including curl.
+    aspects:
+      - type: confidentiality
+        status: supported
+        default: true
+        algorithms: [X25519MLKEM768, SecP256r1MLKEM768]
+        via: { entry: openssl, version: "4.0.3" }
+        notes: Ubuntu keeps OpenSSL's default groups. Programs that set their own TLS groups only get ML-KEM if they list it.
+        sources:
+          - title: OpenSSL 4.0 CHANGES.md
+            url: https://github.com/openssl/openssl/blob/openssl-4.0/CHANGES.md
+          - title: "Launchpad: openssl package versions per Ubuntu release"
+            url: https://launchpad.net/ubuntu/+source/openssl
+      - type: authentication
+        status: supported
+        default: false
+        algorithms: [ML-DSA-44, ML-DSA-65, ML-DSA-87]
+        via: { entry: openssl, version: "4.0.3" }
+        notes: Post-quantum only with ML-DSA certificates.
+        sources:
+          - title: OpenSSL 3.5 CHANGES.md
+            url: https://github.com/openssl/openssl/blob/openssl-3.5/CHANGES.md
+          - title: OpenSSL 4.0 CHANGES.md
+            url: https://github.com/openssl/openssl/blob/openssl-4.0/CHANGES.md
+  - id: ssh
+    name: OpenSSH
+    aspects:
+      - type: confidentiality
+        status: supported
+        default: true
+        algorithms: [mlkem768x25519-sha256, sntrup761x25519-sha512]
+        via: { entry: openssh, version: "10.5p1" }
+        sources:
+          - title: OpenSSH release notes
+            url: https://www.openssh.org/releasenotes.html
+          - title: "Launchpad: openssh package versions per Ubuntu release"
+            url: https://launchpad.net/ubuntu/+source/openssh
+      - type: authentication
+        status: supported
+        default: false
+        algorithms: [ssh-mldsa44-ed25519@openssh.com]
+        via: { entry: openssh, version: "10.5p1" }
+        conditions: Experimental, and not enabled by default.
+        notes: |
+          OpenSSH 10.6 renamed the algorithm to `ssh-mldsa44-ed25519`; keys made with the
+          experimental version must be regenerated after upgrading.
+        sources:
+          - title: OpenSSH release notes
+            url: https://www.openssh.org/releasenotes.html
+  - id: tls-gnutls
+    name: TLS with GnuTLS
+    aspects:
+      - type: confidentiality
+        status: none
+        notes: |
+          Since 3.8.10, GnuTLS provides ML-KEM only when built with leancrypto. Ubuntu builds
+          it without leancrypto.
+        sources:
+          - title: GnuTLS NEWS
+            url: https://gitlab.com/gnutls/gnutls/-/raw/master/NEWS
+          - title: "Ubuntu gnutls28 packaging: build dependencies (26.10)"
+            url: https://git.launchpad.net/ubuntu/+source/gnutls28/plain/debian/control?h=applied/ubuntu/stonking
+      - type: authentication
+        status: none
+        sources:
+          - title: GnuTLS NEWS
+            url: https://gitlab.com/gnutls/gnutls/-/raw/master/NEWS
+          - title: "Ubuntu gnutls28 packaging: build dependencies (26.10)"
+            url: https://git.launchpad.net/ubuntu/+source/gnutls28/plain/debian/control?h=applied/ubuntu/stonking
+  - id: go
+    name: Go toolchain
+    aspects:
+      - type: confidentiality
+        status: supported
+        default: true
+        algorithms: [X25519MLKEM768]
+        via: { entry: golang, version: "1.27" }
+        sources:
+          - title: Go 1.24 release notes
+            url: https://go.dev/doc/go1.24
+          - title: "Launchpad: golang-defaults package versions per Ubuntu release"
+            url: https://launchpad.net/ubuntu/+source/golang-defaults
+      - type: authentication
+        status: supported
+        default: false
+        algorithms: [ML-DSA-44, ML-DSA-65, ML-DSA-87]
+        via: { entry: golang, version: "1.27" }
+        notes: Post-quantum only with ML-DSA certificates.
+        sources:
+          - title: Go 1.27 release notes
+            url: https://go.dev/doc/go1.27
+  - id: libssh
+    name: libssh
+    description: SSH library used by programs other than OpenSSH.
+    aspects:
+      - type: confidentiality
+        status: supported
+        default: true
+        algorithms: [mlkem768x25519-sha256, sntrup761x25519-sha512]
+        sources:
+          - title: libssh 0.12.2 key exchange lists (src/kex.c)
+            url: https://gitlab.com/libssh/libssh-mirror/-/blob/libssh-0.12.2/src/kex.c
+          - title: "Launchpad: libssh package versions per Ubuntu release"
+            url: https://launchpad.net/ubuntu/+source/libssh
+  - id: openvpn
+    name: OpenVPN
+    aspects:
+      - type: confidentiality
+        status: supported
+        default: true
+        algorithms: [X25519MLKEM768]
+        via: { entry: openssl, version: "4.0.3" }
+        conditions: Only when the configuration sets no `tls-groups` and both peers use OpenSSL 3.5 or later.
+        sources:
+          - title: OpenVPN 2.7.7 sets TLS groups only when `tls-groups` is configured (src/openvpn/ssl.c)
+            url: https://github.com/OpenVPN/openvpn/blob/v2.7.7/src/openvpn/ssl.c#L560
+          - title: "Launchpad: openvpn package versions per Ubuntu release"
+            url: https://launchpad.net/ubuntu/+source/openvpn
+      - type: authentication
+        status: unknown
+  - id: ipsec
+    name: IPsec (strongSwan)
+    aspects:
+      - type: confidentiality
+        status: unknown
+      - type: authentication
+        status: unknown
+  - id: wireguard
+    name: WireGuard
+    aspects:
+      - type: confidentiality
+        status: supported
+        default: false
+        notes: |
+          Post-quantum only with a pre-shared key configured on both peers. WireGuard has no
+          post-quantum key exchange.
+        sources:
+          - title: WireGuard protocol and cryptography
+            url: https://www.wireguard.com/protocol/
+      - type: authentication
+        status: none
+        sources:
+          - title: WireGuard protocol and cryptography
+            url: https://www.wireguard.com/protocol/
+  - id: gnupg
+    name: OpenPGP with GnuPG
+    aspects:
+      - type: confidentiality
+        status: none
+        notes: Ubuntu ships GnuPG 2.4.9. Post-quantum encryption (Kyber) is in the GnuPG 2.5 and later series.
+        sources:
+          - title: GnuPG news
+            url: https://gnupg.org/news.html
+          - title: GnuPG 2.4.9 NEWS
+            url: https://github.com/gpg/gnupg/blob/gnupg-2.4.9/NEWS
+          - title: "Launchpad: gnupg2 package versions per Ubuntu release"
+            url: https://launchpad.net/ubuntu/+source/gnupg2
+      - type: authentication
+        status: none
+        sources:
+          - title: GnuPG 2.4.9 NEWS
+            url: https://github.com/gpg/gnupg/blob/gnupg-2.4.9/NEWS
+  - id: archive
+    name: Package archive signatures (APT)
+    aspects:
+      - type: authentication
+        status: none
+        algorithms: [RSA]
+        notes: The archive's release file carries a single RSA signature, so package authenticity rests on RSA.
+        sources:
+          - title: Measured 2026-12-03
+            url: http://archive.ubuntu.com/ubuntu/dists/stonking/InRelease
+  - id: nss
+    name: TLS with NSS
+    aspects:
+      - type: confidentiality
+        status: unknown
+  - id: snaps
+    name: Snap package signatures
+    aspects:
+      - type: authentication
+        status: unknown
+  - id: secure-boot
+    name: Secure Boot and kernel signing
+    aspects:
+      - type: authentication
+        status: unknown

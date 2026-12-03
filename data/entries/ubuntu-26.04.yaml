@@ -1,15 +1,16 @@
 # yaml-language-server: $schema=../../schemas/entry.v1.schema.json
 schema_version: 1
-name: Ubuntu
+name: Ubuntu 26.04 LTS
 kind: operating-system
 vendor: Canonical
-homepage: https://ubuntu.com/
+homepage: https://documentation.ubuntu.com/release-notes/26.04/
+part_of: ubuntu
 depends_on: [openssl, openssh, golang]
 summary: >-
-  Ubuntu 26.04 LTS uses hybrid ML-KEM key exchange by default for TLS through OpenSSL, for
-  SSH, and in Go programs. GnuTLS and libssh have no post-quantum key exchange, and the
-  package archive is signed with RSA. Answers describe Ubuntu 26.04 LTS with the package
-  versions it ships today.
+  Ubuntu 26.04 LTS ("Resolute Raccoon") uses hybrid ML-KEM key exchange by default for TLS
+  through OpenSSL, for SSH, and in Go programs. GnuTLS and libssh have no post-quantum key
+  exchange, and the package archive is signed with RSA. Versions are those you get today
+  with all updates installed.
 last_verified: "2026-12-03"
 components:
   - id: tls-openssl
@@ -19,20 +20,11 @@ components:
       - type: confidentiality
         status: supported
         default: true
-        since: "25.10"
         algorithms: [X25519MLKEM768]
         via: { entry: openssl, version: "3.5.5" }
         notes: |
           Ubuntu keeps OpenSSL's default key shares. Programs that set their own TLS groups
-          only get ML-KEM if they list it. Ubuntu 24.04 LTS ships OpenSSL 3.0 and has no
-          ML-KEM, and Canonical has no plans to backport it.
-        history:
-          - version: "24.04"
-            note: OpenSSL 3.0.13, no ML-KEM.
-          - version: "25.10"
-            note: OpenSSL 3.5.3; `X25519MLKEM768` offered by default.
-          - version: "26.04"
-            note: OpenSSL 3.5.5 (package `3.5.5-1ubuntu3.8`).
+          only get ML-KEM if they list it.
         sources:
           - title: "Ubuntu Discourse: Post Quantum Support in the upcoming 26.04 LTS"
             url: https://discourse.ubuntu.com/t/post-quantum-support-in-the-upcoming-26-04-lts/76840
@@ -45,7 +37,6 @@ components:
       - type: authentication
         status: supported
         default: false
-        since: "25.10"
         algorithms: [ML-DSA-44, ML-DSA-65, ML-DSA-87]
         via: { entry: openssl, version: "3.5.5" }
         notes: Post-quantum only with ML-DSA certificates.
@@ -60,18 +51,8 @@ components:
       - type: confidentiality
         status: supported
         default: true
-        since: "23.04"
         algorithms: [mlkem768x25519-sha256, sntrup761x25519-sha512]
         via: { entry: openssh, version: "10.2p1" }
-        history:
-          - version: "22.04"
-            note: OpenSSH 8.9p1; `sntrup761x25519-sha512@openssh.com` available, not the default.
-          - version: "23.04"
-            note: OpenSSH 9.0p1; `sntrup761x25519-sha512@openssh.com` is the default.
-          - version: "25.10"
-            note: OpenSSH 10.0p1; `mlkem768x25519-sha256` is the default.
-          - version: "26.04"
-            note: OpenSSH 10.2p1, which warns when a connection uses a non-post-quantum key exchange.
         sources:
           - title: "Ubuntu 26.04 release notes: summary for LTS users"
             url: https://documentation.ubuntu.com/release-notes/26.04/summary-for-lts-users/
@@ -81,11 +62,7 @@ components:
             url: https://www.openssh.org/releasenotes.html
       - type: authentication
         status: none
-        notes: |
-          OpenSSH 10.2 has no post-quantum signature algorithm. Host and user keys are classical.
-        history:
-          - version: "26.10"
-            note: OpenSSH 10.5p1, with the experimental `ssh-mldsa44-ed25519@openssh.com` (off by default).
+        notes: OpenSSH 10.2 has no post-quantum signature algorithm.
         sources:
           - title: OpenSSH release notes
             url: https://www.openssh.org/releasenotes.html
@@ -115,14 +92,8 @@ components:
       - type: confidentiality
         status: supported
         default: true
-        since: "25.10"
         algorithms: [X25519MLKEM768]
         via: { entry: golang, version: "1.26" }
-        history:
-          - version: "24.04"
-            note: Go 1.22, no post-quantum key exchange by default.
-          - version: "25.10"
-            note: Go 1.24; `X25519MLKEM768` on by default in `crypto/tls`.
         sources:
           - title: "Launchpad: golang-defaults package versions per Ubuntu release"
             url: https://launchpad.net/ubuntu/+source/golang-defaults
@@ -131,9 +102,6 @@ components:
       - type: authentication
         status: none
         notes: Go 1.26 has no ML-DSA.
-        history:
-          - version: "26.10"
-            note: Go 1.27, with ML-DSA in `crypto/tls` and `crypto/x509`.
         sources:
           - title: Go 1.27 release notes
             url: https://go.dev/doc/go1.27
@@ -146,14 +114,9 @@ components:
       - type: confidentiality
         status: none
         notes: libssh 0.11.3 supports no post-quantum key exchange.
-        history:
-          - version: "26.10"
-            note: libssh 0.12.2, which offers `mlkem768x25519-sha256` first by default.
         sources:
           - title: libssh 0.11.3 key exchange lists (src/kex.c)
             url: https://gitlab.com/libssh/libssh-mirror/-/blob/libssh-0.11.3/src/kex.c
-          - title: libssh 0.12.2 key exchange lists (src/kex.c)
-            url: https://gitlab.com/libssh/libssh-mirror/-/blob/libssh-0.12.2/src/kex.c
           - title: "Launchpad: libssh package versions per Ubuntu release"
             url: https://launchpad.net/ubuntu/+source/libssh
   - id: openvpn

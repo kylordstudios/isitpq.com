@@ -1,0 +1,10 @@
+# yaml-language-server: $schema=../../schemas/entry.v1.schema.json
+schema_version: 1
+name: Ubuntu
+kind: operating-system
+vendor: Canonical
+homepage: https://ubuntu.com/
+summary: >-
+  Each Ubuntu release ships its own versions of OpenSSL, OpenSSH and other cryptographic
+  libraries, so the answer depends on the release. Ubuntu 24.04 LTS has post-quantum key
+  exchange only in SSH; 26.04 LTS and 26.10 also have it for TLS through OpenSSL.
