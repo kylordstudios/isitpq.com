@@ -1,0 +1,70 @@
+# Posts the report from pr-report.yml as a single PR comment, updated on every run.
+# It never checks out or runs PR code: the artifact is treated as plain text.
+name: PR report comment
+
+on:
+  workflow_run:
+    workflows: ["PR report"]
+    types: [completed]
+
+permissions:
+  actions: read
+  pull-requests: write
+
+jobs:
+  comment:
+    if: github.event.workflow_run.event == 'pull_request' && github.event.workflow_run.conclusion != 'cancelled'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: pr-report
+          path: out
+          run-id: ${{ github.event.workflow_run.id }}
+          github-token: ${{ github.token }}
+      - uses: actions/github-script@v7
+        with:
+          script: |
+            const fs = require("fs");
+            const { owner, repo } = context.repo;
+            const run = context.payload.workflow_run;
+            const number = Number(fs.readFileSync("out/pr-number", "utf8").trim());
+            if (!Number.isInteger(number) || number <= 0) throw new Error("bad PR number");
+            // The artifact comes from a run of the PR's own workflow file, so check that the
+            // PR number belongs to the commit that run tested.
+            const { data: pr } = await github.rest.pulls.get({ owner, repo, pull_number: number });
+            if (pr.head.sha !== run.head_sha) throw new Error("PR head does not match the run");
+
+            // Computed here, from the API, so a modified workflow cannot hide it.
+            const files = await github.paginate(github.rest.pulls.listFiles, {
+              owner, repo, pull_number: number, per_page: 100,
+            });
+            const isData = (f) => f.startsWith("data/entries/") && f.endsWith(".yaml");
+            const other = files.map((f) => f.filename).filter((f) => !isData(f));
+            let trusted = "";
+            if (other.length) {
+              trusted =
+                `> [!WARNING]\n> This PR changes ${other.length} file(s) outside \`data/entries/\`. ` +
+                "Review them by hand before merging." +
+                (other.some((f) => f.startsWith(".github/"))
+                  ? " It changes `.github/`, so the report below may come from modified code."
+                  : "") +
+                "\n>\n" + other.slice(0, 50).map((f) => `> - \`${f}\``).join("\n") +
+                (other.length > 50 ? `\n> - …and ${other.length - 50} more` : "") + "\n\n";
+            }
+
+            const marker = "<!-- isitpq-pr-report -->";
+            let report = fs.readFileSync("out/report.md", "utf8").replace(marker, "").trimStart();
+            let body = `${marker}\n${trusted}${report}`;
+            if (body.length > 65000) body = body.slice(0, 65000) + "\n\n…report truncated; see the workflow summary.";
+            const comments = await github.paginate(github.rest.issues.listComments, {
+              owner, repo, issue_number: number, per_page: 100,
+            });
+            const mine = comments.find(
+              (c) => c.user?.type === "Bot" && c.body?.startsWith(marker),
+            );
+            if (mine) {
+              await github.rest.issues.updateComment({ owner, repo, comment_id: mine.id, body });
+            } else {
+              await github.rest.issues.createComment({ owner, repo, issue_number: number, body });
+            }

@@ -12,7 +12,8 @@
     "validate": "node scripts/validate.ts",
     "test": "vitest run",
     "format": "prettier --write src tests scripts schemas astro.config.mjs package.json tsconfig.json .prettierrc.json *.md",
-    "lint": "prettier --check src tests scripts schemas astro.config.mjs package.json tsconfig.json .prettierrc.json *.md"
+    "lint": "prettier --check src tests scripts schemas astro.config.mjs package.json tsconfig.json .prettierrc.json *.md",
+    "pr-report": "node scripts/pr-report.ts"
   },
   "dependencies": {
     "@astrojs/sitemap": "^3.7.7",

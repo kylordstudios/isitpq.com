@@ -53,5 +53,14 @@ The build writes `dist/_redirects` (301s for entry aliases such as `/chrome`).
 `public/_headers` sets CORS on `/api/*` and `/schemas/*`. Test locally with
 `npx wrangler pages dev dist`.
 
+## Pull request reports
+
+On every pull request, `.github/workflows/pr-report.yml` validates the data and builds a
+report of added, changed and removed entries, with each changed answer, new sources to
+check, link checks and warnings (files outside `data/entries/`, claims changed without a
+new source, `last_verified` not updated). `.github/workflows/pr-report-comment.yml` posts
+it as one PR comment that later runs update. Run it locally with
+`npm run pr-report -- --base origin/main`.
+
 `.mcp.json` configures the [Astro Docs MCP server](https://docs.astro.build/en/guides/build-with-ai/)
 for AI coding tools.

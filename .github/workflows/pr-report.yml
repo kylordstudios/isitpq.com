@@ -1,0 +1,57 @@
+# Builds the registry report for a pull request. Runs with a read-only token and judges
+# the PR's data with the base branch's code, so a PR cannot change its own report.
+# pr-report-comment.yml posts the result.
+name: PR report
+
+on:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  report:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out the base branch (trusted code)
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.base.sha }}
+          path: base
+          persist-credentials: false
+      - name: Check out the PR merge commit (data under review)
+        uses: actions/checkout@v4
+        with:
+          path: pr
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: base/.node-version
+          cache: npm
+          cache-dependency-path: base/package-lock.json
+      - run: npm ci
+        working-directory: base
+      - name: Build report
+        id: report
+        working-directory: base
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: |
+          mkdir -p ../out
+          set +e
+          node scripts/pr-report.ts --repo ../pr --base "$BASE_SHA" --out ../out/report.md --check-links --skip-file-warning
+          echo "status=$?" >> "$GITHUB_OUTPUT"
+      - name: Save PR number
+        env:
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+        run: echo "$PR_NUMBER" > out/pr-number
+      - run: cat out/report.md >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: pr-report
+          path: out/
+          retention-days: 7
+      - name: Fail on invalid data
+        if: steps.report.outputs.status != '0'
+        run: exit 1
