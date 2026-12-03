@@ -23,7 +23,8 @@ authentication, since which version, with sources.
 
 ## Development
 
-Requires Node.js 22.23.4 or later (`nix shell nixpkgs#nodejs_22` works).
+Requires Node.js 22.23.4 or later. With Nix, `nix-shell` provides it, or run `direnv allow` once
+to load it automatically.
 
 ```sh
 npm install
