@@ -21,6 +21,12 @@ export interface Via {
   version?: string;
 }
 
+export interface EndOfLife {
+  date: string;
+  note?: string;
+  source: Source;
+}
+
 export interface Aspect {
   type: AspectType;
   status: Status;
@@ -53,6 +59,7 @@ export interface EntryData {
   summary?: string;
   warning?: string;
   part_of?: string;
+  end_of_life?: EndOfLife;
   aliases?: string[];
   depends_on?: string[];
   last_verified?: string;

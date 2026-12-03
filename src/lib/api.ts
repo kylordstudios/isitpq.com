@@ -1,5 +1,5 @@
 import type { Entry } from "./model.ts";
-import { aspectSummary, combine, headline, isStub, overall } from "./verdict.ts";
+import { aspectSummary, combine, headline, isEndOfLife, isStub, overall } from "./verdict.ts";
 import { SITE_URL } from "../site.ts";
 
 /** `all` lets a parent without components of its own report on its parts. */
@@ -11,6 +11,8 @@ export function apiSummary(e: Entry, all: Entry[] = []) {
     name: e.data.name,
     kind: e.data.kind,
     part_of: e.data.part_of,
+    end_of_life: e.data.end_of_life?.date,
+    ended: e.data.end_of_life ? isEndOfLife(e.data) : undefined,
     url: `${SITE_URL}/${e.slug}/`,
     verdict: overview ? combine(parts.map((p) => overall(p.data))).key : overall(e.data).key,
     headline: overview ? "Depends on which one you use" : headline(e.data),

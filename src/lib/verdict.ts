@@ -74,6 +74,11 @@ export function aspectSummary(entry: EntryData): Map<AspectType, Answer> {
   );
 }
 
+/** True when the entry's end-of-life date has passed (judged at build time). */
+export function isEndOfLife(entry: EntryData, today = new Date()): boolean {
+  return !!entry.end_of_life && entry.end_of_life.date <= today.toISOString().slice(0, 10);
+}
+
 /** A stub entry has no components yet: a placeholder that asks for contributions. */
 export const isStub = (entry: EntryData) => entry.components.length === 0;
 

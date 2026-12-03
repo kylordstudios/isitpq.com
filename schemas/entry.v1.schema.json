@@ -79,6 +79,25 @@
     "part_of": {
       "$ref": "#/$defs/slug",
       "description": "Slug of the parent entry, e.g. 'aws' for 'aws-kms'. The parent page lists its parts."
+    },
+    "end_of_life": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["date", "source"],
+      "properties": {
+        "date": {
+          "$ref": "#/$defs/date",
+          "description": "The day free security updates end (or ended)."
+        },
+        "note": {
+          "type": "string",
+          "description": "Markdown, e.g. paid extended support after that date."
+        },
+        "source": {
+          "$ref": "#/$defs/source"
+        }
+      },
+      "description": "When a release stops getting security updates. Keep the entry after that date: the site then shows an end-of-life warning."
     }
   },
   "$defs": {

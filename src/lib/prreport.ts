@@ -169,6 +169,7 @@ function topLevelDiff(b: EntryData, a: EntryData): string[] {
     "aliases",
     "depends_on",
     "part_of",
+    "end_of_life",
     "summary",
     "warning",
     "last_verified",

@@ -273,3 +273,27 @@ components:
     expect(e.data.components[0].aspects[0].via).toEqual({ entry: "openssh", version: "10.0" });
   });
 });
+
+describe("end of life", () => {
+  const data = (date?: string) =>
+    ({
+      ...loadAll().get("ubuntu-24.04")!.data,
+      end_of_life: date ? { date, source: { url: "https://example.org" } } : undefined,
+    }) as Parameters<typeof v.isEndOfLife>[0];
+
+  it("is judged against the given day", () => {
+    const today = new Date("2027-06-01T12:00:00Z");
+    expect(v.isEndOfLife(data("2027-06-01"), today)).toBe(true);
+    expect(v.isEndOfLife(data("2027-06-02"), today)).toBe(false);
+    expect(v.isEndOfLife(data(), today)).toBe(false);
+  });
+
+  it("needs a source", () => {
+    const dir = tmp();
+    writeFileSync(
+      path.join(dir, "x.yaml"),
+      'schema_version: 1\nname: X\nkind: tool\nend_of_life: { date: "2020-01-01" }\n',
+    );
+    expect(errorsOf(() => loadAll(dir))).toContain("required property 'source'");
+  });
+});

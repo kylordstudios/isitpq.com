@@ -1,22 +1,32 @@
 ---
 import Badge from "./Badge.astro";
 import type { AspectType, EntryData } from "../lib/model.ts";
-import { ASPECT_LABELS, aspectSummary, milestones } from "../lib/verdict.ts";
+import { ASPECT_LABELS, aspectAnswer, aspectSummary, milestones } from "../lib/verdict.ts";
 
 interface Props {
   data: EntryData;
+  /** Display names of all entries, to name the entry in `via`. */
+  names?: Record<string, string>;
 }
-const { data: d } = Astro.props;
+const { data: d, names = {} } = Astro.props;
 const summary = aspectSummary(d);
 const steps = milestones(d);
 const product = d.name;
 
 const emptyText: Record<string, string> = {
-  no: "Not post-quantum in any version",
+  no: "No post-quantum support",
   unknown: "Not researched yet",
   planned: "Announced, no release yet",
   "n-a": "Does not apply",
 };
+// Per component answers, for cards without a version to show (e.g. one OS release).
+const perComponent = (type: AspectType) =>
+  d.components.flatMap((c) =>
+    c.aspects
+      .filter((a) => a.type === type)
+      .map((a) => ({ name: c.name, answer: aspectAnswer(a), via: a.via })),
+  );
+
 // Version checker input: only aspects with a product version can be checked.
 // Protocols are versioned by specification, not by release; no checker for them.
 const checkable = d.kind === "protocol" ? [] : steps.filter((s) => s.version);
@@ -31,7 +41,23 @@ const examples = checkable.map((s) => s.version!);
         <p class="version-card-head">
           <span class="aspect-name">{ASPECT_LABELS[type]}</span> <Badge answer={answer} />
         </p>
-        {mine.length === 0 && <p class="version-none">{emptyText[answer.key] ?? ""}</p>}
+        {mine.length === 0 && perComponent(type as AspectType).length > 1 ? (
+          <ul class="version-components">
+            {perComponent(type as AspectType).map((c) => (
+              <li>
+                <Badge answer={c.answer} /> {c.name}
+                {c.via && (
+                  <span class="muted">
+                    {" "}
+                    · {names[c.via.entry] ?? c.via.entry} {c.via.version}
+                  </span>
+                )}
+              </li>
+            ))}
+          </ul>
+        ) : (
+          mine.length === 0 && <p class="version-none">{emptyText[answer.key] ?? ""}</p>
+        )}
         {mine.map((s) => (
           <p class="version-line">
             {s.component && <span class="version-component">{s.component}</span>}

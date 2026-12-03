@@ -3,7 +3,7 @@ import Base from "../layouts/Base.astro";
 import Badge from "../components/Badge.astro";
 import { displayName, getEntries } from "../lib/entries.ts";
 import type { AspectType, EntryData } from "../lib/model.ts";
-import { aspectSummary, isStub, summarySince } from "../lib/verdict.ts";
+import { aspectSummary, isEndOfLife, isStub, summarySince } from "../lib/verdict.ts";
 import ContributeBox from "../components/ContributeBox.astro";
 import { newEntryUrl } from "../lib/contribute.ts";
 
@@ -81,6 +81,7 @@ const entries = all.map((e) => ({
           <tr data-search={e.search}>
             <th scope="row">
               <a href={`/${e.slug}/`}>{e.display}</a>
+              {isEndOfLife(e.data) && <span class="eol-tag">End of life</span>}
             </th>
             <td>{e.data.kind}</td>
             {e.overview ? (

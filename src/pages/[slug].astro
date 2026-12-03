@@ -5,13 +5,14 @@ import AspectDetails from "../components/AspectDetails.astro";
 import Badge from "../components/Badge.astro";
 import VersionPanel from "../components/VersionPanel.astro";
 import { getEntries } from "../lib/entries.ts";
-import { markdown } from "../lib/markdown.ts";
+import { markdown, markdownInline } from "../lib/markdown.ts";
 import type { Entry } from "../lib/model.ts";
 import {
   ASPECT_LABELS,
   aspectSummary,
   combine,
   headline,
+  isEndOfLife,
   isStub,
   overall,
 } from "../lib/verdict.ts";
@@ -50,6 +51,8 @@ const overview = isStub(d) && parts.length > 0;
 const stub = isStub(d) && !overview;
 const summary = aspectSummary(d);
 const verdict = overview ? combine(parts.map((p) => overall(p.data))) : overall(d);
+const eol = d.end_of_life;
+const ended = isEndOfLife(d);
 const stale = d.last_verified ? daysSince(d.last_verified) > STALE_AFTER_DAYS : false;
 const description = overview
   ? `Post-quantum status of ${d.name}, per ${parts.map((p) => p.data.name).join(", ")}.`
@@ -83,6 +86,27 @@ const description = overview
       <span aria-hidden="true">{verdict.icon}</span>{" "}
       {overview ? "Depends on which one you use" : headline(d)}
     </p>
+    {eol && ended && (
+      <div class="warning" role="note">
+        <strong>
+          <span aria-hidden="true">⚠</span> End of life
+        </strong>
+        <p>
+          {d.name} stopped getting security updates on {eol.date}. Upgrade to a supported release.
+        </p>
+        {eol.note && <Fragment set:html={markdown(eol.note)} />}
+        <p class="eol-source">
+          Source: <a href={eol.source.url}>{eol.source.title ?? eol.source.url}</a>
+        </p>
+      </div>
+    )}
+    {eol && !ended && (
+      <p class="eol-info">
+        Gets security updates until <strong>{eol.date}</strong>.{" "}
+        {eol.note && <Fragment set:html={markdownInline(eol.note)} />} (
+        <a href={eol.source.url}>source</a>)
+      </p>
+    )}
     {d.warning && (
       <div class="warning" role="note">
         <strong>
@@ -110,7 +134,7 @@ const description = overview
       </aside>
     ) : (
       <>
-        <VersionPanel data={d} />
+        <VersionPanel data={d} names={names} />
         <div class={`edit-bar${stale ? " edit-bar-stale" : ""}`}>
           <span>
             {stale ? <strong>Possibly outdated:</strong> : "Community-maintained."}{" "}
@@ -159,6 +183,7 @@ const description = overview
                 <tr>
                   <th scope="row">
                     <a href={`/${p.slug}/`}>{p.data.name}</a>
+                    {isEndOfLife(p.data) && <span class="eol-tag">End of life</span>}
                   </th>
                   <td>{kx ? <Badge answer={kx} /> : <span class="muted">–</span>}</td>
                   <td>{auth ? <Badge answer={auth} /> : <span class="muted">–</span>}</td>
