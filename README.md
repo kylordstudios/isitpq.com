@@ -39,8 +39,9 @@ npm run format
 ## Deployment
 
 Cloudflare Pages builds the site from this repository: production from `main`, and a
-preview URL for every other branch and pull request. GitHub Actions (`.github/workflows/ci.yml`)
-only validates. One-time setup in the Cloudflare dashboard:
+preview URL for every other branch and for pull requests from branches in this repository.
+Pull requests from forks get no preview; GitHub Actions (`.github/workflows/ci.yml`)
+validates and builds them. One-time setup in the Cloudflare dashboard:
 
 1. Workers & Pages → Create → Pages → Connect to Git, and pick this repository.
 2. Framework preset **Astro**: build command `npm run build`, output directory `dist`.

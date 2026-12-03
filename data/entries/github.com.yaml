@@ -54,7 +54,7 @@ components:
           - date: "2025-09-17"
             note: "`sntrup761x25519-sha512` enabled on github.com and non-US GitHub Enterprise Cloud regions."
           - date: "2026-10-14"
-            note: "`mlkem768x25519-sha256` added. GitHub Enterprise Server gets it in 3.24."
+            note: "Scheduled date for adding `mlkem768x25519-sha256`. GitHub Enterprise Server gets it in 3.24."
         sources:
           - title: "GitHub blog: Post-quantum security for SSH access on GitHub"
             url: https://github.blog/engineering/platform-security/post-quantum-security-for-ssh-access-on-github/
