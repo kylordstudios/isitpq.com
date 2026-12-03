@@ -96,17 +96,25 @@ jobs:
           output="$(npx wrangler preview --name "$NAME" --message "${SHA:0:12}" --json)" || status=$?
           printf '%s\n' "$output"
           [ "$status" -eq 0 ] || exit "$status"
-          echo "url=$(printf '%s' "$output" | jq -er '.preview.urls[0]')" >> "$GITHUB_OUTPUT"
+          # Upload progress lines come before the JSON object; keep only the object.
+          json="$(printf '%s\n' "$output" | sed -n '/^{/,/^}/p')"
+          url="$(printf '%s' "$json" | jq -er '.preview.urls[0]')"
+          deployment="$(printf '%s' "$json" | jq -er '.deployment.urls[0]')"
+          echo "url=$url" >> "$GITHUB_OUTPUT"
+          echo "deployment=$deployment" >> "$GITHUB_OUTPUT"
       - name: Comment the preview URL on the pull request
         if: steps.config.outputs.ready == 'true' && github.event_name == 'pull_request'
         uses: actions/github-script@v9
         env:
           URL: ${{ steps.preview.outputs.url }}
+          DEPLOYMENT: ${{ steps.preview.outputs.deployment }}
           SHA: ${{ github.event.pull_request.head.sha }}
         with:
           script: |
             const marker = "<!-- isitpq-preview -->";
-            const body = `${marker}\n**Preview:** ${process.env.URL}\n\nBuilt from ${process.env.SHA.slice(0, 7)}.`;
+            const body =
+              `${marker}\n**Preview:** ${process.env.URL}\n\n` +
+              `This build (${process.env.SHA.slice(0, 7)}): ${process.env.DEPLOYMENT}`;
             const { owner, repo } = context.repo;
             const issue_number = context.payload.pull_request.number;
             const comments = await github.paginate(github.rest.issues.listComments, {
