@@ -20,6 +20,7 @@ since which version, with sources.
 | `src/lib/migrations.ts` | Upgrades older data format versions to the latest.              |
 | `src/lib/verdict.ts`    | Turns statuses into the answers on the page.                    |
 | `src/pages/`            | Entry pages, index, JSON API, published schemas.                |
+| `tools/pqprobe/`        | CLI that tests TLS and SSH endpoints for PQ support.            |
 
 ## Development
 

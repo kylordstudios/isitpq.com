@@ -9,6 +9,9 @@
 }:
 
 pkgs.mkShell {
-  packages = [ pkgs.nodejs_22 ];
+  packages = [
+    pkgs.nodejs_22
+    pkgs.go
+  ];
   ASTRO_TELEMETRY_DISABLED = "1";
 }

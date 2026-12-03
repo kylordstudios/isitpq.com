@@ -8,6 +8,7 @@ The file name is the URL: `data/entries/openssl.yaml` becomes <https://isitpq.co
 1. Copy the template below to `data/entries/<name>.yaml`.
    Names are lowercase letters, digits, `.` and `-` (`github.com`, `googlechrome`).
 2. Fill it in. Cite a primary source (release notes, changelog, vendor post) for every claim.
+   To check a server, run [`tools/pqprobe`](tools/pqprobe/) against it.
 3. Run `npm run validate` (or let CI run it) and open a pull request.
 
 Editors with the YAML language server (VS Code YAML extension, Neovim `yamlls`, JetBrains)
