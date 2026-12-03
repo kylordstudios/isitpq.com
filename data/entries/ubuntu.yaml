@@ -6,5 +6,6 @@ vendor: Canonical
 homepage: https://ubuntu.com/
 summary: >-
   Each Ubuntu release ships its own versions of OpenSSL, OpenSSH and other cryptographic
-  libraries, so the answer depends on the release. Ubuntu 24.04 LTS has post-quantum key
-  exchange only in SSH; 26.04 LTS and 26.10 also have it for TLS through OpenSSL.
+  libraries, so the answer depends on the release. Ubuntu 22.04 LTS has no post-quantum
+  key exchange on by default. 24.04 LTS has it only for SSH. 26.04 LTS and 26.10 also have
+  it for TLS through OpenSSL.

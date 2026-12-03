@@ -12,6 +12,12 @@ summary: >-
   exchange, and the package archive is signed with RSA. Versions are those you get today
   with all updates installed.
 last_verified: "2026-12-03"
+end_of_life:
+  date: "2031-05-29"
+  note: Ubuntu Pro extends security updates until 2036-04-23.
+  source:
+    title: Ubuntu release and end-of-life dates (distro-info-data)
+    url: https://git.launchpad.net/ubuntu/+source/distro-info-data/plain/ubuntu.csv?h=applied/ubuntu/devel
 components:
   - id: tls-openssl
     name: TLS with OpenSSL (libssl)
