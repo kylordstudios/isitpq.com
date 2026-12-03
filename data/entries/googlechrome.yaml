@@ -13,7 +13,7 @@ components:
   - id: browsing
     name: Web browsing (TLS 1.3 and QUIC)
     aspects:
-      - type: key-exchange
+      - type: confidentiality
         status: supported
         default: true
         since: "124"

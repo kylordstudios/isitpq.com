@@ -61,7 +61,7 @@ describe("repository data", () => {
 
 describe("validation", () => {
   it("accepts a minimal entry", () => {
-    const e = loadEntry(writeEntry(tmp(), "- type: key-exchange\n  status: none"));
+    const e = loadEntry(writeEntry(tmp(), "- type: confidentiality\n  status: none"));
     expect(e.slug).toBe("example");
     expect(v.overall(e.data)).toBe(v.NO);
   });
@@ -69,12 +69,12 @@ describe("validation", () => {
   it.each([
     [
       "supported without default",
-      "- type: key-exchange\n  status: supported",
+      "- type: confidentiality\n  status: supported",
       "required property 'default'",
     ],
     [
       "unquoted version",
-      "- type: key-exchange\n  status: none\n  since: 3.5",
+      "- type: confidentiality\n  status: none\n  since: 3.5",
       "/since: must be string",
     ],
     [
@@ -82,15 +82,15 @@ describe("validation", () => {
       "- type: quantum-vibes\n  status: none",
       "must be equal to one of the allowed values",
     ],
-    ["status: yes", "- type: key-exchange\n  status: yes", "/status: must be equal to one of"],
+    ["status: yes", "- type: confidentiality\n  status: yes", "/status: must be equal to one of"],
     [
       "duplicate aspect type",
-      "- type: key-exchange\n  status: none\n- type: key-exchange\n  status: none",
-      "duplicate type 'key-exchange'",
+      "- type: confidentiality\n  status: none\n- type: confidentiality\n  status: none",
+      "duplicate type 'confidentiality'",
     ],
     [
       "duplicate YAML key",
-      "- type: key-exchange\n  status: none\n  status: unknown",
+      "- type: confidentiality\n  status: none\n  status: unknown",
       "Map keys must be unique",
     ],
   ])("rejects %s", (_name, aspects, message) => {
@@ -98,7 +98,9 @@ describe("validation", () => {
   });
 
   it("reports line numbers", () => {
-    const msg = errorsOf(() => loadEntry(writeEntry(tmp(), "- type: key-exchange\n  status: yes")));
+    const msg = errorsOf(() =>
+      loadEntry(writeEntry(tmp(), "- type: confidentiality\n  status: yes")),
+    );
     expect(msg).toMatch(/: line 11, \/components\/0\/aspects\/0\/status/);
   });
 
@@ -106,7 +108,7 @@ describe("validation", () => {
     const dir = tmp();
     expect(
       errorsOf(() =>
-        loadEntry(writeEntry(dir, "- type: key-exchange\n  status: none", "Bad_Name.yaml")),
+        loadEntry(writeEntry(dir, "- type: confidentiality\n  status: none", "Bad_Name.yaml")),
       ),
     ).toContain("not a valid slug");
     const future = path.join(dir, "future.yaml");
@@ -116,10 +118,10 @@ describe("validation", () => {
 
   it("checks aliases and depends_on across entries", () => {
     const dir = tmp();
-    writeEntry(dir, "- type: key-exchange\n  status: none", "a.yaml");
+    writeEntry(dir, "- type: confidentiality\n  status: none", "a.yaml");
     writeEntry(
       dir,
-      "- type: key-exchange\n  status: none",
+      "- type: confidentiality\n  status: none",
       "bb.yaml",
       "aliases: [a]\ndepends_on: [missing]\n",
     );
@@ -162,7 +164,7 @@ describe("verdicts", () => {
 
   it("writes headlines", () => {
     const e = loadAll().get("googlechrome")!;
-    expect(v.headline(e.data)).toBe("Yes, for key exchange");
-    expect(v.summarySince(e.data, "key-exchange")).toBe("124");
+    expect(v.headline(e.data)).toBe("Yes, for confidentiality");
+    expect(v.summarySince(e.data, "confidentiality")).toBe("124");
   });
 });

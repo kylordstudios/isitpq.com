@@ -1,8 +1,9 @@
 # isitpq.com
 
 A community registry of post-quantum cryptography support in software, services and
-protocols. Each entry says whether a product uses post-quantum key exchange and
-authentication, since which version, with sources.
+protocols. Each entry says whether a product protects confidentiality (key exchange,
+encryption) and authentication (certificates, keys, signatures) against quantum attackers,
+since which version, with sources.
 
 - Data: one YAML file per entry in [`data/entries/`](data/entries/), validated against
   [`schemas/`](schemas/). See [CONTRIBUTING.md](CONTRIBUTING.md).

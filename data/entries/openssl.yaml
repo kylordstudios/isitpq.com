@@ -11,7 +11,7 @@ components:
   - id: tls
     name: TLS (libssl)
     aspects:
-      - type: key-exchange
+      - type: confidentiality
         status: supported
         default: true
         since: "3.5.0"
@@ -39,7 +39,7 @@ components:
   - id: libcrypto
     name: Cryptographic primitives (libcrypto)
     aspects:
-      - type: signatures
+      - type: authentication
         status: supported
         default: false
         since: "3.5.0"

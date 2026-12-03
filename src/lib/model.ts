@@ -1,6 +1,6 @@
 /** The latest entry model (schema version `LATEST`). Pages only see this shape. */
 
-export type AspectType = "key-exchange" | "authentication" | "signatures" | "encryption";
+export type AspectType = "confidentiality" | "authentication";
 export type Status = "supported" | "partial" | "planned" | "none" | "unknown" | "not-applicable";
 
 export interface Source {

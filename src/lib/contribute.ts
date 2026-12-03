@@ -40,7 +40,7 @@ components:
   - id: tls
     name: TLS
     aspects:
-      - type: key-exchange
+      - type: confidentiality
         status: unknown # supported, partial, planned, none, unknown, not-applicable
         # default: true # required for supported/partial: is PQ on without configuration?
         # since: "1.2.3"

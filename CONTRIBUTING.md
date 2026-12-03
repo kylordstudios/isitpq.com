@@ -32,7 +32,7 @@ components:
     name: TLS
     description: optional, Markdown
     aspects:
-      - type: key-exchange
+      - type: confidentiality
         status: supported
         default: true
         since: "2.4.0" # quote versions
@@ -57,12 +57,10 @@ An entry has one or more **components**: parts of a product that are deployed or
 configured separately. A library usually has one (`tls`). A service like `github.com`
 has several (`website`, `api`, `git-https`, `git-ssh`). Each component lists **aspects**:
 
-| `type`           | Meaning                                                                                                |
-| ---------------- | ------------------------------------------------------------------------------------------------------ |
-| `key-exchange`   | Session key agreement in a protocol (TLS, QUIC, SSH, ...). Protects against harvest-now-decrypt-later. |
-| `authentication` | Authenticating the peer in a protocol: certificates, host keys, user keys.                             |
-| `signatures`     | Signing data outside a handshake: commits, packages, documents, firmware.                              |
-| `encryption`     | Public-key encryption of stored data (e.g. age, OpenPGP, HPKE).                                        |
+| `type`            | Meaning                                                                                                                                                                          |
+| ----------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `confidentiality` | Keeping data secret: key exchange or KEMs in protocols (TLS, QUIC, SSH, ...) and public-key encryption of data (HPKE, age, OpenPGP). Protects against harvest-now-decrypt-later. |
+| `authentication`  | Everything built on signatures or other public-key authentication: certificates, host and user keys, signed tokens (JWT), commit, package and firmware signatures.               |
 
 | `status`         | Shown as     | Meaning                                                                                       |
 | ---------------- | ------------ | --------------------------------------------------------------------------------------------- |

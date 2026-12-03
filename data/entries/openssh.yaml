@@ -13,7 +13,7 @@ components:
   - id: ssh
     name: SSH client and server
     aspects:
-      - type: key-exchange
+      - type: confidentiality
         status: supported
         default: true
         since: "9.0"

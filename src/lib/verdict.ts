@@ -3,10 +3,8 @@
 import type { Aspect, AspectType, EntryData } from "./model.ts";
 
 export const ASPECT_LABELS: Record<AspectType, string> = {
-  "key-exchange": "Key exchange",
+  confidentiality: "Confidentiality",
   authentication: "Authentication",
-  signatures: "Signatures",
-  encryption: "Encryption",
 };
 export const ASPECT_ORDER = Object.keys(ASPECT_LABELS) as AspectType[];
 

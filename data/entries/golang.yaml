@@ -13,7 +13,7 @@ components:
   - id: crypto-tls
     name: crypto/tls
     aspects:
-      - type: key-exchange
+      - type: confidentiality
         status: supported
         default: true
         since: "1.23"
@@ -45,7 +45,7 @@ components:
   - id: crypto
     name: Standard library crypto packages
     aspects:
-      - type: signatures
+      - type: authentication
         status: supported
         default: false
         since: "1.27"

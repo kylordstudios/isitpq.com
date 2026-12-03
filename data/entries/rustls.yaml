@@ -10,7 +10,7 @@ components:
   - id: tls
     name: TLS
     aspects:
-      - type: key-exchange
+      - type: confidentiality
         status: supported
         default: true
         since: "0.23.27"

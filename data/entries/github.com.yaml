@@ -13,7 +13,7 @@ components:
   - id: website
     name: Website (github.com over HTTPS)
     aspects:
-      - type: key-exchange
+      - type: confidentiality
         status: unknown
         notes: |
           Test with `openssl s_client -connect github.com:443 -groups X25519MLKEM768` (OpenSSL 3.5 or later).
@@ -23,7 +23,7 @@ components:
   - id: api
     name: REST and GraphQL API (api.github.com)
     aspects:
-      - type: key-exchange
+      - type: confidentiality
         status: unknown
       - type: authentication
         status: none
@@ -31,7 +31,7 @@ components:
   - id: git-https
     name: Git over HTTPS
     aspects:
-      - type: key-exchange
+      - type: confidentiality
         status: unknown
       - type: authentication
         status: none
@@ -40,7 +40,7 @@ components:
     name: Git over SSH
     description: Includes SSH host keys and the SSH keys users upload to authenticate.
     aspects:
-      - type: key-exchange
+      - type: confidentiality
         status: supported
         default: true
         since_date: "2025-09-17"

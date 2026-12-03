@@ -13,7 +13,7 @@ components:
   - id: tls
     name: HTTPS and other TLS protocols
     aspects:
-      - type: key-exchange
+      - type: confidentiality
         status: partial
         default: true
         algorithms: [X25519MLKEM768]

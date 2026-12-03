@@ -20,8 +20,10 @@ const entries = (await getEntries()).map((e) => ({
     <h1>Is it post-quantum?</h1>
     <p>
       Which products, libraries and services protect you against quantum attackers, and since which
-      version. Each entry separates <strong>key exchange</strong> (protects today's traffic against
-      harvest-now-decrypt-later) from <strong>authentication</strong> and signatures.
+      version. Each entry separates <strong>confidentiality</strong> (key exchange and encryption,
+      which protect today's data against harvest-now-decrypt-later) from{" "}
+      <strong>authentication</strong>
+      (certificates, keys and signatures).
     </p>
     <p class="hero-actions">
       <a class="button button-primary" href={newEntryUrl()}>
@@ -46,14 +48,14 @@ const entries = (await getEntries()).map((e) => ({
       <tr>
         <th scope="col">Name</th>
         <th scope="col">Kind</th>
-        <th scope="col">Key exchange</th>
+        <th scope="col">Confidentiality</th>
         <th scope="col">Authentication</th>
         <th scope="col">Verified</th>
       </tr>
     </thead>
     <tbody>
       {entries.map((e) => {
-        const kx = e.summary.get("key-exchange");
+        const kx = e.summary.get("confidentiality");
         const auth = e.summary.get("authentication");
         return (
           <tr data-search={e.search}>
