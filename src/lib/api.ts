@@ -1,16 +1,20 @@
 import type { Entry } from "./model.ts";
-import { aspectSummary, headline, overall } from "./verdict.ts";
+import { aspectSummary, combine, headline, isStub, overall } from "./verdict.ts";
 import { SITE_URL } from "../site.ts";
 
-export function apiSummary(e: Entry) {
+/** `all` lets a parent without components of its own report on its parts. */
+export function apiSummary(e: Entry, all: Entry[] = []) {
+  const parts = all.filter((o) => o.data.part_of === e.slug);
+  const overview = isStub(e.data) && parts.length > 0;
   return {
     slug: e.slug,
     name: e.data.name,
     kind: e.data.kind,
     part_of: e.data.part_of,
     url: `${SITE_URL}/${e.slug}/`,
-    verdict: overall(e.data).key,
-    headline: headline(e.data),
+    verdict: overview ? combine(parts.map((p) => overall(p.data))).key : overall(e.data).key,
+    headline: overview ? "Depends on which one you use" : headline(e.data),
+    parts: parts.length ? parts.map((p) => p.slug) : undefined,
     aspects: Object.fromEntries([...aspectSummary(e.data)].map(([t, a]) => [t, a.key])),
   };
 }

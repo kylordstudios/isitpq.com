@@ -7,7 +7,14 @@ import VersionPanel from "../components/VersionPanel.astro";
 import { getEntries } from "../lib/entries.ts";
 import { markdown } from "../lib/markdown.ts";
 import type { Entry } from "../lib/model.ts";
-import { ASPECT_LABELS, aspectSummary, headline, isStub, overall } from "../lib/verdict.ts";
+import {
+  ASPECT_LABELS,
+  aspectSummary,
+  combine,
+  headline,
+  isStub,
+  overall,
+} from "../lib/verdict.ts";
 import ContributeBox from "../components/ContributeBox.astro";
 import { daysSince, editUrl, issueUrl, STALE_AFTER_DAYS } from "../lib/contribute.ts";
 
@@ -38,15 +45,19 @@ interface Props {
 }
 const { entry, parent, parts, dependsOn, usedBy, names } = Astro.props;
 const d = entry.data;
-const stub = isStub(d);
+// A parent without components of its own is an overview of its parts.
+const overview = isStub(d) && parts.length > 0;
+const stub = isStub(d) && !overview;
 const summary = aspectSummary(d);
-const verdict = overall(d);
+const verdict = overview ? combine(parts.map((p) => overall(p.data))) : overall(d);
 const stale = d.last_verified ? daysSince(d.last_verified) > STALE_AFTER_DAYS : false;
-const description = stub
-  ? `We have not researched whether ${d.name} is post-quantum yet. Help by adding what you know.`
-  : `Post-quantum status of ${d.name}: ${[...summary]
-      .map(([t, a]) => `${ASPECT_LABELS[t]}: ${a.label}`)
-      .join("; ")}.`;
+const description = overview
+  ? `Post-quantum status of ${d.name}, per ${parts.map((p) => p.data.name).join(", ")}.`
+  : stub
+    ? `We have not researched whether ${d.name} is post-quantum yet. Help by adding what you know.`
+    : `Post-quantum status of ${d.name}: ${[...summary]
+        .map(([t, a]) => `${ASPECT_LABELS[t]}: ${a.label}`)
+        .join("; ")}.`;
 ---
 
 <Base title={`Is ${d.name} post-quantum? – isitpq.com`} description={description}>
@@ -69,7 +80,8 @@ const description = stub
     </p>
     <h1>Is {d.name} post-quantum?</h1>
     <p class={`verdict verdict-${verdict.key}`}>
-      <span aria-hidden="true">{verdict.icon}</span> {headline(d)}
+      <span aria-hidden="true">{verdict.icon}</span>{" "}
+      {overview ? "Depends on which one you use" : headline(d)}
     </p>
     {d.warning && (
       <div class="warning" role="note">
@@ -80,7 +92,7 @@ const description = stub
       </div>
     )}
 
-    {stub ? (
+    {overview ? null : stub ? (
       <aside class="contribute stub">
         <h2>We haven't researched {d.name} yet</h2>
         <p>

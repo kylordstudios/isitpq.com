@@ -17,7 +17,8 @@ const bySlug = new Map(all.map((e) => [e.slug, e]));
 const entries = all.map((e) => ({
   ...e,
   display: displayName(e, bySlug),
-  stub: isStub(e.data),
+  stub: isStub(e.data) && !all.some((o) => o.data.part_of === e.slug),
+  overview: isStub(e.data) && all.some((o) => o.data.part_of === e.slug),
   summary: aspectSummary(e.data),
   since: {
     confidentiality: versionSince(e.data, "confidentiality"),
@@ -82,7 +83,11 @@ const entries = all.map((e) => ({
               <a href={`/${e.slug}/`}>{e.display}</a>
             </th>
             <td>{e.data.kind}</td>
-            {e.stub ? (
+            {e.overview ? (
+              <td colspan="2">
+                <a href={`/${e.slug}/`}>Depends on which one you use: see the list</a>
+              </td>
+            ) : e.stub ? (
               <td colspan="2">
                 <a class="wanted" href={`/${e.slug}/`}>
                   Not researched yet: add what you know
