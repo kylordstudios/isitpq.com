@@ -1,0 +1,74 @@
+# AGENTS.md
+
+isitpq.com is a static registry of post-quantum cryptography support in software and
+services. The product is the data: every claim on the site must be correct and sourced.
+
+## Layout
+
+- `data/entries/<slug>.yaml`: one entry per product. The file name is the URL
+  (`github.com.yaml` → `/github.com/`).
+- `schemas/entry.v<N>.schema.json`: the data format, one file per version.
+- `src/lib/registry.ts`: loads, validates and migrates entries. `migrations.ts` upgrades
+  older format versions; `verdict.ts` turns statuses into answers.
+- `src/pages/`, `src/components/`: the Astro site. `astro.config.mjs` writes
+  `dist/_redirects` for aliases.
+- `tools/pqprobe/`: Go CLI that probes TLS and SSH endpoints for PQ support.
+- `CONTRIBUTING.md`: the data model and contribution rules. Read it before editing data.
+
+## Commands
+
+Enter the dev shell first: `nix-shell` (or direnv). It provides Node 22 and Go.
+
+```sh
+npm run validate   # check data/entries/ only; fast
+npm test           # vitest
+npm run lint       # prettier --check; fix with npm run format
+npm run build      # Astro build into dist/
+cd tools/pqprobe && go vet ./... && go test ./...
+```
+
+Run validate, test, lint and build before every commit that touches `src/`, `schemas/`
+or `data/`. Run the Go checks for changes in `tools/pqprobe/`.
+
+## Data rules
+
+- **Sources.** Cite primary sources: release notes, changelogs, vendor documentation,
+  standards. Never fill in a version, date or algorithm from memory or from a search
+  summary. If a source does not confirm a claim, use `status: unknown` or leave the field
+  out, and say what is unconfirmed in your reply, not in the entry.
+- **Terms.** Aspects are `confidentiality` (key exchange, KEMs, public-key encryption) and
+  `authentication` (certificates, host and user keys, signatures, signed tokens).
+- **What counts as PQ.** Post-quantum and hybrid algorithms count. Symmetric cryptography
+  (AES-128 and up, ChaCha20, SHA-2, SHA-3, HMAC) counts as quantum-safe. Classical
+  public-key cryptography does not.
+- **Services.** Model each separately deployed endpoint or mechanism as a component (for
+  GitHub: website, API, git over HTTPS and SSH, Apps, OIDC tokens, webhooks, commit
+  signatures). Look up how the service uses public-key authentication beyond TLS: signed
+  tokens (JWT), app keys, SSH keys, signatures.
+- **Versions.** `since` is the first version in which the status holds; for
+  `default: true` it is the first version where PQ is on by default. Quote versions
+  (`"3.5.0"`). Earlier steps go in `history`, oldest first.
+- **Notes.** Only significant details: caveats, limits, deprecations, what users must
+  change. No test commands, no mention of pqprobe or how something was checked, no
+  restating the status, `since` or `algorithms`.
+- **`last_verified`.** Set it to today's date on every entry you checked against its
+  sources.
+
+## Schema changes
+
+Released schema versions are frozen. To change the format, add
+`schemas/entry.v<N+1>.schema.json`, register a migration in `src/lib/migrations.ts`, bump
+`LATEST`, and update `src/lib/model.ts`. Existing entries must keep validating without
+edits. Adding an optional field or an enum value can stay within the current version.
+
+## pqprobe
+
+A probe sees only what a server shows an anonymous client; check documentation for API
+authentication and accepted SSH user keys. A TLS-intercepting proxy replaces the
+server's certificate and key exchange: check the printed certificate issuer before
+trusting a TLS result.
+
+## Writing
+
+Site text, notes and docs: short declarative sentences, plain verbs, US English, no
+hedging or filler. Commit messages explain why, in the same style.
