@@ -38,6 +38,10 @@ const buildDate = new Date().toISOString().slice(0, 10);
       <slot />
     </main>
     <footer class="site-footer">
+      <p class="ai-notice">
+        To rapidly cover many products, we use AI. Things may slip through review. Please{" "}
+        <a href={`${REPO_URL}/issues/new`}>set us straight</a> if you spot mistakes!
+      </p>
       <p>
         Data is community-maintained in <a href={REPO_URL}>YAML files on GitHub</a>. Corrections
         welcome via pull request. Built {buildDate}.

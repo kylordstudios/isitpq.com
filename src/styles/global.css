@@ -597,3 +597,16 @@ main {
 .version-components .badge {
   min-width: 4.5rem;
 }
+
+/* AI notice */
+.ai-notice {
+  padding: 0.5rem 0.75rem;
+  border-left: 3px solid var(--partial-fg);
+  background: var(--partial-bg);
+  color: var(--partial-fg);
+  border-radius: 0.25rem;
+}
+.ai-notice a {
+  color: inherit;
+  font-weight: 600;
+}
