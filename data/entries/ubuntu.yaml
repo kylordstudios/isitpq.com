@@ -1,0 +1,241 @@
+# yaml-language-server: $schema=../../schemas/entry.v1.schema.json
+schema_version: 1
+name: Ubuntu
+kind: operating-system
+vendor: Canonical
+homepage: https://ubuntu.com/
+depends_on: [openssl, openssh, golang]
+summary: >-
+  Ubuntu 26.04 LTS uses hybrid ML-KEM key exchange by default for TLS through OpenSSL, for
+  SSH, and in Go programs. GnuTLS and libssh have no post-quantum key exchange, and the
+  package archive is signed with RSA. Answers describe Ubuntu 26.04 LTS with the package
+  versions it ships today.
+last_verified: "2026-12-03"
+components:
+  - id: tls-openssl
+    name: TLS with OpenSSL (libssl)
+    description: The system TLS library for most programs, including curl.
+    aspects:
+      - type: confidentiality
+        status: supported
+        default: true
+        since: "25.10"
+        algorithms: [X25519MLKEM768]
+        via: { entry: openssl, version: "3.5.5" }
+        notes: |
+          Ubuntu keeps OpenSSL's default key shares. Programs that set their own TLS groups
+          only get ML-KEM if they list it. Ubuntu 24.04 LTS ships OpenSSL 3.0 and has no
+          ML-KEM, and Canonical has no plans to backport it.
+        history:
+          - version: "24.04"
+            note: OpenSSL 3.0.13, no ML-KEM.
+          - version: "25.10"
+            note: OpenSSL 3.5.3; `X25519MLKEM768` offered by default.
+          - version: "26.04"
+            note: OpenSSL 3.5.5 (package `3.5.5-1ubuntu3.8`).
+        sources:
+          - title: "Ubuntu Discourse: Post Quantum Support in the upcoming 26.04 LTS"
+            url: https://discourse.ubuntu.com/t/post-quantum-support-in-the-upcoming-26-04-lts/76840
+          - title: "Ubuntu 26.04 release notes: summary for LTS users"
+            url: https://documentation.ubuntu.com/release-notes/26.04/summary-for-lts-users/
+          - title: "Launchpad: openssl package versions per Ubuntu release"
+            url: https://launchpad.net/ubuntu/+source/openssl
+          - title: OpenSSL 3.5 release notes
+            url: https://openssl-library.org/news/openssl-3.5-notes/
+      - type: authentication
+        status: supported
+        default: false
+        since: "25.10"
+        algorithms: [ML-DSA-44, ML-DSA-65, ML-DSA-87]
+        via: { entry: openssl, version: "3.5.5" }
+        notes: Post-quantum only with ML-DSA certificates.
+        sources:
+          - title: "Ubuntu Discourse: Post Quantum Support in the upcoming 26.04 LTS"
+            url: https://discourse.ubuntu.com/t/post-quantum-support-in-the-upcoming-26-04-lts/76840
+          - title: OpenSSL 3.5 CHANGES.md
+            url: https://github.com/openssl/openssl/blob/openssl-3.5/CHANGES.md
+  - id: ssh
+    name: OpenSSH
+    aspects:
+      - type: confidentiality
+        status: supported
+        default: true
+        since: "23.04"
+        algorithms: [mlkem768x25519-sha256, sntrup761x25519-sha512]
+        via: { entry: openssh, version: "10.2p1" }
+        history:
+          - version: "22.04"
+            note: OpenSSH 8.9p1; `sntrup761x25519-sha512@openssh.com` available, not the default.
+          - version: "23.04"
+            note: OpenSSH 9.0p1; `sntrup761x25519-sha512@openssh.com` is the default.
+          - version: "25.10"
+            note: OpenSSH 10.0p1; `mlkem768x25519-sha256` is the default.
+          - version: "26.04"
+            note: OpenSSH 10.2p1, which warns when a connection uses a non-post-quantum key exchange.
+        sources:
+          - title: "Ubuntu 26.04 release notes: summary for LTS users"
+            url: https://documentation.ubuntu.com/release-notes/26.04/summary-for-lts-users/
+          - title: "Launchpad: openssh package versions per Ubuntu release"
+            url: https://launchpad.net/ubuntu/+source/openssh
+          - title: OpenSSH release notes
+            url: https://www.openssh.org/releasenotes.html
+      - type: authentication
+        status: none
+        notes: |
+          OpenSSH 10.2 has no post-quantum signature algorithm. Host and user keys are classical.
+        history:
+          - version: "26.10"
+            note: OpenSSH 10.5p1, with the experimental `ssh-mldsa44-ed25519@openssh.com` (off by default).
+        sources:
+          - title: OpenSSH release notes
+            url: https://www.openssh.org/releasenotes.html
+  - id: tls-gnutls
+    name: TLS with GnuTLS
+    aspects:
+      - type: confidentiality
+        status: none
+        notes: |
+          Since 3.8.10, GnuTLS provides ML-KEM only when built with leancrypto. Ubuntu builds
+          it without leancrypto.
+        sources:
+          - title: GnuTLS NEWS
+            url: https://gitlab.com/gnutls/gnutls/-/raw/master/NEWS
+          - title: "Ubuntu gnutls28 packaging: build dependencies (26.04)"
+            url: https://git.launchpad.net/ubuntu/+source/gnutls28/plain/debian/control?h=applied/ubuntu/resolute-updates
+      - type: authentication
+        status: none
+        sources:
+          - title: GnuTLS NEWS
+            url: https://gitlab.com/gnutls/gnutls/-/raw/master/NEWS
+          - title: "Ubuntu gnutls28 packaging: build dependencies (26.04)"
+            url: https://git.launchpad.net/ubuntu/+source/gnutls28/plain/debian/control?h=applied/ubuntu/resolute-updates
+  - id: go
+    name: Go toolchain
+    aspects:
+      - type: confidentiality
+        status: supported
+        default: true
+        since: "25.10"
+        algorithms: [X25519MLKEM768]
+        via: { entry: golang, version: "1.26" }
+        history:
+          - version: "24.04"
+            note: Go 1.22, no post-quantum key exchange by default.
+          - version: "25.10"
+            note: Go 1.24; `X25519MLKEM768` on by default in `crypto/tls`.
+        sources:
+          - title: "Launchpad: golang-defaults package versions per Ubuntu release"
+            url: https://launchpad.net/ubuntu/+source/golang-defaults
+          - title: Go 1.24 release notes
+            url: https://go.dev/doc/go1.24
+      - type: authentication
+        status: none
+        notes: Go 1.26 has no ML-DSA.
+        history:
+          - version: "26.10"
+            note: Go 1.27, with ML-DSA in `crypto/tls` and `crypto/x509`.
+        sources:
+          - title: Go 1.27 release notes
+            url: https://go.dev/doc/go1.27
+          - title: "Launchpad: golang-defaults package versions per Ubuntu release"
+            url: https://launchpad.net/ubuntu/+source/golang-defaults
+  - id: libssh
+    name: libssh
+    description: SSH library used by programs other than OpenSSH.
+    aspects:
+      - type: confidentiality
+        status: none
+        notes: libssh 0.11.3 supports no post-quantum key exchange.
+        history:
+          - version: "26.10"
+            note: libssh 0.12.2, which offers `mlkem768x25519-sha256` first by default.
+        sources:
+          - title: libssh 0.11.3 key exchange lists (src/kex.c)
+            url: https://gitlab.com/libssh/libssh-mirror/-/blob/libssh-0.11.3/src/kex.c
+          - title: libssh 0.12.2 key exchange lists (src/kex.c)
+            url: https://gitlab.com/libssh/libssh-mirror/-/blob/libssh-0.12.2/src/kex.c
+          - title: "Launchpad: libssh package versions per Ubuntu release"
+            url: https://launchpad.net/ubuntu/+source/libssh
+  - id: openvpn
+    name: OpenVPN
+    aspects:
+      - type: confidentiality
+        status: supported
+        default: true
+        algorithms: [X25519MLKEM768]
+        via: { entry: openssl, version: "3.5.5" }
+        conditions: Only when the configuration sets no `tls-groups` and both peers use OpenSSL 3.5 or later.
+        sources:
+          - title: OpenVPN 2.7.0 sets TLS groups only when `tls-groups` is configured (src/openvpn/ssl.c)
+            url: https://github.com/OpenVPN/openvpn/blob/v2.7.0/src/openvpn/ssl.c#L546-L550
+          - title: "Launchpad: openvpn package versions per Ubuntu release"
+            url: https://launchpad.net/ubuntu/+source/openvpn
+      - type: authentication
+        status: unknown
+  - id: ipsec
+    name: IPsec (strongSwan)
+    aspects:
+      - type: confidentiality
+        status: unknown
+      - type: authentication
+        status: unknown
+  - id: wireguard
+    name: WireGuard
+    aspects:
+      - type: confidentiality
+        status: supported
+        default: false
+        notes: |
+          Post-quantum only with a pre-shared key configured on both peers. WireGuard has no
+          post-quantum key exchange.
+        sources:
+          - title: WireGuard protocol and cryptography
+            url: https://www.wireguard.com/protocol/
+      - type: authentication
+        status: none
+        sources:
+          - title: WireGuard protocol and cryptography
+            url: https://www.wireguard.com/protocol/
+  - id: gnupg
+    name: OpenPGP with GnuPG
+    aspects:
+      - type: confidentiality
+        status: none
+        notes: Ubuntu ships GnuPG 2.4.8. Post-quantum encryption (Kyber) is in the GnuPG 2.5 and later series.
+        sources:
+          - title: GnuPG news
+            url: https://gnupg.org/news.html
+          - title: GnuPG 2.4.8 NEWS
+            url: https://github.com/gpg/gnupg/blob/gnupg-2.4.8/NEWS
+          - title: "Launchpad: gnupg2 package versions per Ubuntu release"
+            url: https://launchpad.net/ubuntu/+source/gnupg2
+      - type: authentication
+        status: none
+        sources:
+          - title: GnuPG 2.4.8 NEWS
+            url: https://github.com/gpg/gnupg/blob/gnupg-2.4.8/NEWS
+  - id: archive
+    name: Package archive signatures (APT)
+    aspects:
+      - type: authentication
+        status: none
+        algorithms: [RSA]
+        notes: The archive's release file carries a single RSA signature, so package authenticity rests on RSA.
+        sources:
+          - title: Measured 2026-12-03
+            url: http://archive.ubuntu.com/ubuntu/dists/resolute/InRelease
+  - id: nss
+    name: TLS with NSS
+    aspects:
+      - type: confidentiality
+        status: unknown
+  - id: snaps
+    name: Snap package signatures
+    aspects:
+      - type: authentication
+        status: unknown
+  - id: secure-boot
+    name: Secure Boot and kernel signing
+    aspects:
+      - type: authentication
+        status: unknown
