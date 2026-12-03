@@ -17,18 +17,16 @@ components:
         status: supported
         default: true
         since: "124"
-        since_date: "2024-04"
-        algorithms: [X25519MLKEM768]
         conditions: Default on desktop platforms. Default on Android is not confirmed.
         notes: |
           Chrome 124 enabled the draft hybrid `X25519Kyber768` by default on all desktop platforms.
-          The Chrome Platform Status entry plans the switch to the standardized `X25519MLKEM768`
-          for Chrome 131.
+          Chrome Platform Status records a switch to the standardized `X25519MLKEM768` in Chrome 131.
+          Chrome's release notes do not confirm it.
         history:
           - version: "124"
             note: X25519Kyber768 (pre-standard Kyber draft) enabled by default on desktop.
           - version: "131"
-            note: Planned switch to the final ML-KEM standard, X25519MLKEM768.
+            note: Switch to the final ML-KEM standard, `X25519MLKEM768` (per Chrome Platform Status).
         sources:
           - title: "Chromium blog: Advancing our amazing bet on asymmetric cryptography (May 2024)"
             url: https://blog.google/chromium/advancing-our-amazing-bet-on-asymmetric/

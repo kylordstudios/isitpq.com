@@ -44,7 +44,7 @@ components:
         status: supported
         default: true
         since_date: "2025-09-17"
-        algorithms: [sntrup761x25519-sha512, mlkem768x25519-sha256]
+        algorithms: [sntrup761x25519-sha512]
         conditions: Not on GitHub Enterprise Cloud with data residency in the US region, because the algorithms are not FIPS-approved.
         notes: |
           Clients that prefer a post-quantum key exchange, such as OpenSSH 9.0 and later, use it automatically.
@@ -53,7 +53,7 @@ components:
           - date: "2025-09-17"
             note: "`sntrup761x25519-sha512` enabled on github.com and non-US GitHub Enterprise Cloud regions."
           - date: "2026-10-14"
-            note: "Announced date for adding `mlkem768x25519-sha256`. GitHub Enterprise Server gets it in 3.24."
+            note: "Announced date for adding `mlkem768x25519-sha256`, not yet verified as live. GitHub Enterprise Server gets it in 3.24."
         sources:
           - title: "GitHub blog: Post-quantum security for SSH access on GitHub"
             url: https://github.blog/engineering/platform-security/post-quantum-security-for-ssh-access-on-github/
